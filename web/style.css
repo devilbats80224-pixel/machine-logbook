@@ -5,3 +5,8 @@
 [hidden]{display:none!important}
 
 .event-times{display:flex;flex-wrap:wrap;column-gap:.8rem}.event-times time{font-size:.88rem}
+
+header{position:sticky;top:0;z-index:3}.header-tools{display:flex;align-items:center;gap:.45rem;flex-shrink:0}.quick-add{display:inline-flex;align-items:center;min-height:44px;padding:0 .75rem;border-radius:8px;text-decoration:none;font-weight:800;background:#e0eee5;color:#153e30}.panel{scroll-margin-top:76px}
+.event-fields{grid-column:1/-1;min-width:0;margin:.25rem 0 .65rem}.event-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:.55rem}.event-grid label,.dates label{min-width:0}.event-grid input,.dates input{min-inline-size:0;max-inline-size:100%;height:44px;padding-inline:.45rem;-webkit-appearance:none;appearance:none;text-align:left}.event-grid input::-webkit-date-and-time-value,.dates input::-webkit-date-and-time-value{text-align:left}
+.log-model,.log-month{border:1px solid var(--line);border-radius:10px;margin:.5rem 0;padding:.15rem .6rem;background:#fff}.log-model>summary,.log-month>summary{min-height:34px;overflow-wrap:anywhere}.log-month{background:#f1f6f2}.log-month .event{background:#fff}
+@media(max-width:380px){.header-tools .badge{display:none}}
