@@ -1,0 +1,11 @@
+import {mkdirSync,readFileSync,writeFileSync,copyFileSync} from 'node:fs';
+const dst='dist/shared';
+mkdirSync(dst,{recursive:true});
+for(const asset of ['core.mjs','app.mjs','style.css'])copyFileSync('web/'+asset,dst+'/'+asset);
+const html=readFileSync('web/index.html','utf8')
+ .replace('<title>機台日誌</title>','<meta name="referrer" content="no-referrer"><meta name="robots" content="noindex,nofollow"><meta name="logbook-mode" content="shared"><title>機台日誌</title>')
+ .replace('<a class="quick-add" href="#new" data-start>','<a class="quick-add" href="#new" data-start hidden>')
+ .replace('<main class="wrap">','<section class="wrap gate"><div class="panel"><h1>機台日誌</h1><p id="gate-message" role="status">正在檢查邀請連結…</p></div></section><main class="wrap" hidden>')
+ .replace('只用假資料試填。這個預覽的新增紀錄只留在目前瀏覽器。','共用紀錄會儲存到這個機台日誌的資料庫。')
+ .replace('機台日誌 · 示範版 · 請勿輸入真實機台或人員資料','機台日誌 · 邀請連結共用');
+writeFileSync(dst+'/index.html',html);

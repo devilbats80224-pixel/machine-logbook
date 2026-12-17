@@ -8,3 +8,11 @@
 - `npm ci && npm test && npm run build`；手機版瀏覽器驗證另執行 `npx playwright install chromium && npx playwright test browser`。
 
 私有試用已在 ChatGPT Sites，正式部署／CD 尚未指定。公開 GitHub 僅包含程式、合成測試與假資料，請勿輸入真實廠務紀錄、姓名、帳號或憑證。正式共用版須接核准的內網入口與登入權限；此 Repo 不包含 Excel。
+
+
+## Vercel 正式共用版
+- 正式前端建置：`npm run build:shared`；與私有下載／試用站是兩條部署路徑。這個版本沒有預設成員或示範紀錄，也不把共用資料寫入瀏覽器資料庫。
+- 設定 Production 專用 `LOGBOOK_ORIGIN`（正式 HTTPS 網址）、`LOGBOOK_DATABASE_URL`（專案專用 Postgres，連線設定含 `sslmode=verify-full`，僅伺服器可用）、`LOGBOOK_DATABASE_CA`（供應商提供的公開 CA PEM）。資料庫憑證放在 Vercel Sensitive 環境變數，不進 Git、前端或預覽環境。
+- 以具建表權限的連線先跑 `npm run migrate:shared`，只操作不對資料 API 開放的 `machine_logbook` schema；各表另啟用 RLS。正式執行帳號只需此 schema 的必要存取，無須管理其他資料庫。
+- 由私有終端機執行 `npm run owner:shared` 一次，產生首條管理者連結。管理者可建立可填寫、唯讀的邀請，也可逐條停用；連結是通行權，請勿轉貼到公開地方。只有伺服器紀錄的連結名稱可作為來源，不代表真實人員身分。
+- 開始接正式資料前，獨立驗收兩個瀏覽器互讀、未邀請不能讀、唯讀不能寫、同時更正不覆蓋及停用立即生效。完整回歸用本機／CI 的獨立 Postgres，不連正式資料庫。

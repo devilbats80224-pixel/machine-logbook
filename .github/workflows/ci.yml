@@ -8,6 +8,22 @@ permissions:
 jobs:
   regression:
     runs-on: ubuntu-latest
+    env:
+      LOGBOOK_TEST_DATABASE_URL: postgres://logbook_ci:synthetic-ci-only@127.0.0.1:5432/logbook_ci
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_USER: logbook_ci
+          POSTGRES_PASSWORD: synthetic-ci-only
+          POSTGRES_DB: logbook_ci
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U logbook_ci -d logbook_ci"
+          --health-interval 5s
+          --health-timeout 4s
+          --health-retries 10
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -21,7 +37,12 @@ jobs:
           npm test 2>&1 | tee unit.log
         shell: bash
       - name: Build standalone demo
-        run: npm run build
+        run: npm run build && npm run build:shared
+      - name: Verify shared API with real PostgreSQL
+        run: |
+          set -o pipefail
+          node --test test/shared.integration.mjs test/role.integration.mjs 2>&1 | tee shared.log
+        shell: bash
       - name: Install Chromium
         run: npx playwright install --with-deps chromium
       - name: Verify actual mobile-sized UI
@@ -34,6 +55,7 @@ jobs:
         run: |
           echo '### 失敗步驟、案例與預期／實際' >> "$GITHUB_STEP_SUMMARY"
           if [ -s browser.log ]; then tail -n 70 browser.log >> "$GITHUB_STEP_SUMMARY"
+          elif [ -s shared.log ] && ! grep -q '# fail 0' shared.log; then tail -n 70 shared.log >> "$GITHUB_STEP_SUMMARY"
           elif [ -s unit.log ] && ! grep -q '# fail 0' unit.log; then tail -n 70 unit.log >> "$GITHUB_STEP_SUMMARY"
           else echo '測試結果未產生；以此工作第一個紅燈步驟確認安裝或封裝失敗，不能當成案例通過。' >> "$GITHUB_STEP_SUMMARY"; fi
       - uses: actions/upload-artifact@v4

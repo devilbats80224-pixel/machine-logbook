@@ -1,6 +1,9 @@
 import {models,chambers,types,shifts,statuses,taipeiInput,search,record,followup,canonical,change,applyChange,seed} from './core.mjs';
 const el=(tag,text)=>{const node=document.createElement(tag);if(text!==undefined)node.textContent=text;return node;};
 const get=id=>document.getElementById(id);
+const shared=!!document.querySelector('meta[name="logbook-mode"][content="shared"]');
+let identity=null;
+const isViewer=()=>shared&&identity?.role==='viewer';
 const newChamberOption='@logbook:add-chamber';
 const facets={chamber:['Chamber',chambers],type:['事件類型',types],shift:['班別',shifts],status:['狀態',statuses]};
 const selection=(key,label,choices,any=false)=>{
@@ -102,17 +105,18 @@ for(const link of document.querySelectorAll('[data-start]'))link.addEventListene
 if(location.hash==='#new')get('new').hidden=false;
 finishEditing();
 const key='machine-logbook-demo-v1';
-let rows=structuredClone(seed), online=false, timer;
-try{const saved=localStorage.getItem(key);if(saved)rows=JSON.parse(saved).map(canonical);}catch{}
+let rows=shared?[]:structuredClone(seed), online=false, timer;
+if(!shared)try{const saved=localStorage.getItem(key);if(saved)rows=JSON.parse(saved).map(canonical);}catch{}
 function toast(msg){get('feedback').textContent=msg;clearTimeout(timer);timer=setTimeout(()=>get('feedback').textContent='',3500);}
 function sync(){
  try{localStorage.setItem(key,JSON.stringify(rows));}
  catch{toast('這個瀏覽器無法保存；本頁關閉後會遺失。');}
 }
 async function req(path,body){
- const r=await fetch(path,body?{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body),signal:AbortSignal.timeout(4500)}:{cache:'no-store',signal:AbortSignal.timeout(4500)});
+ const r=await fetch(shared?path.replace(/^\/api\//,'/api/shared/'):path,body?{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body),signal:AbortSignal.timeout(4500)}:{cache:'no-store',signal:AbortSignal.timeout(4500)});
+ if(r.status===204)return null;
  if(!r.headers.get('content-type')?.includes('application/json'))throw new Error('無共用服務');
- const j=await r.json(); if(!r.ok)throw new Error(j.error||'儲存失敗');return j;
+ const j=await r.json(); if(!r.ok)throw Object.assign(new Error(j.error||'儲存失敗'),{status:r.status});return j;
 }
 async function reload(){rows=(await req('/api/records')).map(canonical);render();}
 function format(v){return new Intl.DateTimeFormat('zh-TW',{year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',hourCycle:'h23',timeZone:'Asia/Taipei'}).format(new Date(v));}
@@ -193,7 +197,7 @@ function eventCard(r){
      entries.forEach(value=>items.append(el('li',value)));art.append(el('strong',label),items);
    }
    const controls=el('div');controls.className='row-controls';
-   if(!r.archived){const edit=el('button','編輯');edit.type='button';edit.className='quiet';edit.onclick=()=>finishEditing(r);controls.append(edit);}
+   if(!r.archived&&!isViewer()){const edit=el('button','編輯');edit.type='button';edit.className='quiet';edit.onclick=()=>finishEditing(r);controls.append(edit);}
    const archive=el('button',r.archived?'還原':'刪除');archive.type='button';archive.className='quiet';
    archive.onclick=async()=>{
      const kind=r.archived?'restore':'archive';
@@ -202,7 +206,7 @@ function eventCard(r){
      try{await revise(r,kind,{});toast(kind==='archive'?'已移到「已刪除」':'已還原');}
      catch(err){toast(err.message);}finally{archive.disabled=false;}
    };
-   controls.append(archive);art.append(controls);
+   if(!isViewer()&&(!shared||!r.archived||identity?.role==='owner'))controls.append(archive);art.append(controls);
    if(r.revisions.length){
      const details=el('details');details.append(el('summary','變更紀錄'));
      const changes=el('ol');changes.className='updates';
@@ -216,7 +220,7 @@ function eventCard(r){
    const list=el('ol');list.className='updates';
    r.updates.forEach(v=>list.append(el('li',format(v.at)+' · '+v.actor+' · '+v.status+'：'+v.note)));
    if(r.updates.length)art.append(list);
-   if(r.archived)return art;
+   if(r.archived||isViewer())return art;
    const details=el('details');details.append(el('summary','補驗證／交接'));
    const form=el('form');const status=selection('status','結果',statuses);status.select.value=r.status;
    const submit=el('button','加到紀錄');submit.className='primary';
@@ -260,8 +264,73 @@ get('entry').addEventListener('submit',async e=>{
    toast(edit?'更正已儲存，可查舊版':'已儲存，列為待驗證');
  }catch(err){toast(err.message);}finally{button.disabled=false;}
 });
-render();
-if(location.protocol!=='file:'&&!globalThis.STANDALONE_LOGBOOK){
+function manageInvites(){
+ const panel=el('details');panel.className='panel invite-manager';panel.append(el('summary','管理邀請連結'));
+ const form=el('form'),submit=el('button','產生邀請連結'),items=el('ul'),output=el('section');
+ submit.className='primary';
+ const role=selection('role','權限',['editor','viewer']);
+ role.select.options[0].text='可填寫';role.select.options[1].text='唯讀';
+ const days=selection('days','有效時間',['7','30','90']);
+ for(const option of days.select.options)option.text=option.value+' 天';
+ days.select.value='30';
+ form.append(input('label','對象或用途',80),role.wrapper,days.wrapper,submit);
+ const load=async()=>{
+   const rows=await req('/api/invites');
+   items.replaceChildren(...rows.map(r=>{
+     const expired=Date.parse(r.expires_at)<=Date.now();
+     const li=el('li',r.label+' · '+(r.role==='viewer'?'唯讀':'可填寫')+' · '+(r.revoked_at?'已停用':expired?'已過期':'到期 '+format(r.expires_at)));
+     if(!r.revoked_at&&!expired){
+       const stop=el('button','停用');stop.className='quiet';stop.onclick=async()=>{
+         if(!window.confirm('停用後，這條連結已開啟的瀏覽器也會失去權限。確定停用？'))return;
+         stop.disabled=true;
+         try{await req('/api/invites/'+encodeURIComponent(r.id)+'/revoke',{});await load();toast('邀請已停用');}
+         catch(e){toast(e.message);}finally{stop.disabled=false;}
+       };
+       li.append(' ',stop);
+     }
+     return li;
+   }));
+ };
+ panel.addEventListener('toggle',()=>{if(panel.open)load().catch(e=>toast(e.message));});
+ form.addEventListener('submit',async e=>{
+   e.preventDefault();submit.disabled=true;const data=Object.fromEntries(new FormData(form));data.days=Number(data.days);
+   try{
+     const result=await req('/api/invites',data);
+     const w=input('invite-result','只顯示這次，請複製後傳給對方',2048,false);const field=w.querySelector('input');
+     field.value=result.link;field.readOnly=true;
+     const copy=el('button','複製');copy.className='primary';
+     copy.onclick=async()=>{try{await navigator.clipboard.writeText(field.value);toast('已複製邀請連結');}catch{field.select();toast('請手動複製選取的連結');}};
+     output.replaceChildren(w,copy);form.reset();days.select.value='30';await load();
+   }catch(e){toast(e.message);}finally{submit.disabled=false;}
+ });
+ panel.append(el('p','每條連結可單獨停用，不必叫其他人換連結。'),form,output,items);
+ document.querySelector('main').append(panel);
+}
+async function enterShared(){
+ const main=document.querySelector('main'), gate=document.querySelector('.gate');
+ const fragment=new URLSearchParams(location.hash.slice(1));
+ const token=fragment.get('invite');
+ if(token!==null)history.replaceState(null,'',location.pathname+location.search);
+ try{
+   if(token!==null)await req('/api/redeem',{token});
+   identity=await req('/api/session');
+   online=true;await reload();
+   gate.hidden=true;main.hidden=false;
+   const badge=get('mode');badge.textContent=identity.role==='viewer'?'唯讀連結':'共用紀錄';
+   const end=el('button','離開共用');end.className='quiet';end.onclick=async()=>{
+      try{await req('/api/logout',{});location.replace(location.pathname+location.search);}
+      catch(e){toast(e.message);}
+   };
+   document.querySelector('.header-tools').append(end);
+   const refresh=el('button','重新讀取');refresh.className='quiet';refresh.onclick=()=>reload().catch(e=>toast(e.message));get('notice').append(' ',refresh);
+   for(const link of document.querySelectorAll('[data-start]'))link.hidden=isViewer();
+   if(isViewer())get('new').hidden=true;
+   if(identity.role==='owner')manageInvites();
+ }catch(e){get('gate-message').textContent=e.status===401?(token?'邀請連結已過期或停用，請向管理者索取新連結。':'請從管理者給你的邀請連結進入，不用建立帳號。'):'共用服務暫時無法使用，請稍候再試。';}
+}
+if(shared)enterShared();
+else render();
+if(!shared&&location.protocol!=='file:'&&!globalThis.STANDALONE_LOGBOOK){
  req('/api/records').then(data=>{
    online=true;rows=data.map(canonical);get('mode').textContent='共用示範';get('notice').textContent='連線至共用示範服務。僅限假資料，正式環境須設定登入和存取權限。';render();
  }).catch(()=>{});
