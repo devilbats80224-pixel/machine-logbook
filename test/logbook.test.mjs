@@ -5,7 +5,7 @@ import {mkdtemp,readFile,rm} from 'node:fs/promises';
 import {tmpdir} from 'node:os';
 import {join} from 'node:path';
 import {once} from 'node:events';
-import {search,seed,record} from '../web/core.mjs';
+import {search,seed,record,canonical} from '../web/core.mjs';
 test('live search combines facets, aliases and exact part identifiers',()=>{
  const q={machine:'DEMO-A02',chamber:'B',type:'換件',status:'待驗證'};
  for(const term of ['真空','抽氣慢','base pressure','DEMO OR 042','真空 DEMO-OR-042'])assert.deepEqual(search(seed,{...q,q:term}).map(r=>r.id),['example-1']);
@@ -14,7 +14,7 @@ test('live search combines facets, aliases and exact part identifiers',()=>{
  assert.equal(search(seed,{q:'其他料號'}).length,0);
 });
 test('server validates structured fields instead of allowing arbitrary inputs',()=>{
- assert.throws(()=>record({machine:'PRIVATE',chamber:'B',type:'換件',part:'',action:'x'},'x','2026','demo'));
+ assert.throws(()=>record({machine:' ',chamber:'B',type:'換件',part:'',action:'x'},'x','2026','demo'));
  assert.throws(()=>record({machine:'DEMO-A02',chamber:'B',type:'換件',part:'',action:' '},'x','2026','demo'));
 });
 test('simultaneous clients and multiple followups persist without overwriting history',async()=>{
@@ -36,11 +36,27 @@ test('simultaneous clients and multiple followups persist without overwriting hi
    assert.equal((await add(root,path,{status:'已復機',note:'first review'},'https://example.com')).status,403);
    assert.equal((await add(root,path,{status:'未排除',note:'first review'})).status,201);
    assert.equal((await add(root,path,{status:'已復機',note:'second review'})).status,201);
+   const p='/api/records/'+x.id+'/';
+   const edit={model:'示範新機型',machine:'TOOL-NEW',chamber:'C',type:'保養',actions:['corrected','reinstall'],parts:['AA','BB'],eventAt:'2025-10-05T19:20',shift:'夜班',expectedRevision:0};
+   assert.equal((await add(root,p+'edit',edit)).status,201);
+   assert.equal((await add(root,p+'edit',edit)).status,409);
+   assert.equal((await add(root,p+'archive',{expectedRevision:1})).status,201);
+   assert.equal((await add(root,path,{status:'已復機',note:'must reject'})).status,409);
+   assert.equal((await add(root,p+'restore',{expectedRevision:2})).status,201);
    await stop();root=await start();
    const all=await fetch(root+'/api/records').then(r=>r.json()), current=all.find(r=>r.id===x.id);
    assert.equal(all.length,5);
-   assert.equal(current.action,'first');assert.equal(current.status,'已復機');
+   assert.deepEqual(current.actions,['corrected','reinstall']);assert.deepEqual(current.parts,['AA','BB']);assert.equal(current.machine,'TOOL-NEW');assert.equal(current.eventAt,'2025-10-05T11:20:00.000Z');assert.equal(current.created,x.created);assert.equal(current.shift,'夜班');assert.equal(current.archived,false);assert.deepEqual(current.revisions[0].previous.actions,['first']);assert.deepEqual(current.revisions.map(v=>v.kind),['edit','archive','restore']);assert.equal(current.status,'已復機');
    assert.deepEqual(current.updates.map(v=>v.note),['first review','second review']);
-   assert.equal((await readFile(file,'utf8')).trim().split('\n').length,4);
+   assert.equal((await readFile(file,'utf8')).trim().split('\n').length,7);
  }finally{if(proc)await stop();await rm(dir,{recursive:true,force:true});}
+});
+
+test('old records keep text, model tabs filter, action and part rows remain independent',()=>{
+ const r=canonical({id:'old',created:'2026',machine:'OLD-3',chamber:'B',type:'換件',action:'整段舊紀錄',part:'P-1',status:'待驗證',updates:[]});
+ assert.deepEqual(r.parts,['P-1']);assert.deepEqual(r.actions,['整段舊紀錄']);
+ const fresh=record({model:'客製型號',machine:'TOOL-MINE',type:'保養',chamber:'A',actions:['拆換','回裝'],parts:['DEMO-K1','DEMO-K2']},'new','2026','test');
+ assert.deepEqual(fresh.actions,['拆換','回裝']); assert.deepEqual(fresh.parts,['DEMO-K1','DEMO-K2']);
+ assert.equal(search([r,fresh],{q:'回裝 DEMO-K2',model:'客製型號'}).length,1);
+ assert.equal(search([r,fresh],{q:'回裝 DEMO-K2',model:'未分類'}).length,0);
 });

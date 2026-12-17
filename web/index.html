@@ -6,8 +6,11 @@
 <p id="notice" class="notice">只用假資料試填。這個預覽的新增紀錄只留在目前瀏覽器。</p>
 <section id="history" class="panel"><div class="section-title"><h2>查紀錄</h2><button id="pending" class="chip" type="button" aria-pressed="false">只看待驗證</button></div>
 <label class="search">關鍵字<input id="keywords" type="search" autocomplete="off" placeholder="例：抽氣慢、真空、DEMO-OR-042"></label>
-<div id="filters" class="grid"></div><div class="results"><span id="count" role="status" aria-live="polite"></span><button id="clear" class="quiet" type="button">清除篩選</button></div>
+<div id="model-tabs" class="tabs" aria-label="依機型分類"></div><div id="filters" class="grid"></div><div class="results"><span id="count" role="status" aria-live="polite"></span><span class="list-controls"><button id="archived" class="quiet" type="button" aria-pressed="false">已刪除</button><button id="clear" class="quiet" type="button">清除篩選</button></span></div>
 <div id="list"></div></section>
-<section id="new" class="panel"><h2>記一筆</h2><p class="muted">先記做了什麼。結果還不知道，交班的人可以接著補。</p><form id="entry"><div id="entry-fields" class="grid"></div><label>料號 <small>選填</small><input name="part" maxlength="80" placeholder="例：DEMO-OR-042"></label><label>做過什麼？<textarea name="action" required maxlength="600" rows="3" placeholder="例：抽氣慢，換了密封件"></textarea></label><button class="primary">儲存紀錄</button></form></section>
+<section id="new" class="panel"><h2 id="entry-title">記一筆</h2><p class="muted">先記做了什麼。結果還不知道，交班的人可以接著補。</p><form id="entry"><div id="entry-fields" class="grid"></div>
+<fieldset><legend>動作</legend><div id="actions"></div><button class="quiet add-row" type="button" id="add-action">＋ 新增 Action</button></fieldset>
+<fieldset><legend>料號 <small>選填</small></legend><div id="parts"></div><button class="quiet add-row" type="button" id="add-part">＋ 新增料號</button></fieldset>
+<button class="primary" id="save-entry">儲存紀錄</button><button type="button" id="cancel-edit" class="quiet" hidden>取消編輯</button></form></section>
 <p id="feedback" role="status" aria-live="polite"></p>
 </main><footer class="wrap">機台日誌 · 示範版 · 請勿輸入真實機台或人員資料</footer><script type="module" src="./app.mjs"></script></body></html>

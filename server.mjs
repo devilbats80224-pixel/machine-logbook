@@ -2,7 +2,7 @@ import {createServer} from 'node:http';
 import {mkdirSync,appendFileSync,readFileSync} from 'node:fs';
 import {randomUUID} from 'node:crypto';
 import {resolve,dirname} from 'node:path';
-import {record,followup,seed} from './web/core.mjs';
+import {record,followup,canonical,change,applyChange,seed} from './web/core.mjs';
 const dir=resolve(import.meta.dirname,'web');
 const file=resolve(process.env.LOGBOOK_DATA||'data/demo.jsonl');
 mkdirSync(dirname(file),{recursive:true,mode:0o700});
@@ -12,10 +12,12 @@ export function load(file) {
  try{raw=readFileSync(file,'utf8');}catch(e){if(e.code==='ENOENT')return rows;throw e;}
  for(const line of raw.trim().split('\n').filter(Boolean)){
    const event=JSON.parse(line);
-   if(event.kind==='record')rows.push(event.value);
+   if(event.kind==='record')rows.push(canonical(event.value));
    else if(event.kind==='update'){
      const r=rows.find(x=>x.id===event.id);if(!r)throw Error('invalid ledger');
      r.status=event.value.status;r.updates.push(event.value);
+   } else if(event.kind==='revision'){
+     const r=rows.find(x=>x.id===event.id);if(!r)throw Error('invalid ledger');applyChange(r,event.value);
    }
  }
  return rows;
@@ -36,7 +38,7 @@ const app=createServer(async(req,res)=>{
      const [name,type]=assets[path];res.writeHead(200,{'Content-Type':type+'; charset=utf-8','X-Content-Type-Options':'nosniff','Cache-Control':'no-store'});res.end(readFileSync(resolve(dir,name)));return;
    }
    if(req.method==='GET'&&path==='/api/records'){respond(res,200,rows);return;}
-   if(req.method==='POST'&&(path==='/api/records'||/^\/api\/records\/[a-z0-9-]+\/updates$/.test(path))){
+   if(req.method==='POST'&&(path==='/api/records'||/^\/api\/records\/[a-z0-9-]+\/(updates|edit|archive|restore)$/.test(path))){
      const origin=req.headers.origin;if(origin&&new URL(origin).host!==req.headers.host){respond(res,403,{error:'不接受 Form 以外的跨站請求'});return;}
      const data=await body(req), now=new Date().toISOString(), actor='共用示範';
      if(path==='/api/records'){
@@ -44,6 +46,12 @@ const app=createServer(async(req,res)=>{
      }
      const id=path.split('/')[3];const r=rows.find(x=>x.id===id);
      if(!r){respond(res,404,{error:'找不到紀錄'});return;}
+     const kind=path.split('/')[4];
+     if(kind!=='updates'){
+       if(data.expectedRevision!==r.revisions.length){respond(res,409,{error:'已有較新的更正，請重新讀取再操作'});return;}
+       const value=change(kind,data,r,now,actor);save({kind:'revision',id,value});applyChange(r,value);respond(res,201,value);return;
+     }
+     if(r.archived){respond(res,409,{error:'請先還原紀錄'});return;}
      const value=followup(data,now,actor);save({kind:'update',id,value});r.updates.push(value);r.status=value.status;respond(res,201,value);return;
    }
    respond(res,404,{error:'找不到項目'});
