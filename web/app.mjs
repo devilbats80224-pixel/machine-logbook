@@ -1,6 +1,7 @@
 import {models,chambers,types,shifts,statuses,taipeiInput,search,record,followup,canonical,change,applyChange,seed} from './core.mjs';
 const el=(tag,text)=>{const node=document.createElement(tag);if(text!==undefined)node.textContent=text;return node;};
 const get=id=>document.getElementById(id);
+const newChamberOption='@logbook:add-chamber';
 const facets={chamber:['Chamber',chambers],type:['事件類型',types],shift:['班別',shifts],status:['狀態',statuses]};
 const selection=(key,label,choices,any=false)=>{
   const wrapper=el('label',label), select=el('select');
@@ -31,14 +32,34 @@ toolField.addEventListener('input',render);
 for(const [key,[label,items]] of Object.entries(facets)){
   const field=selection(key,label,items,true); filters[key]=field.select;
   field.select.addEventListener('change',render); get('filters').append(field.wrapper);
-  if(key!=='status')get('entry-fields').append(selection(key,label,items).wrapper);
+  if(key!=='status'){
+    const entry=selection(key,label,items);
+    if(key==='chamber')entry.select.add(new Option('＋ 新增 Chamber',newChamberOption));
+    get('entry-fields').append(entry.wrapper);
+  }
 }
-const eventField=input('eventAt','事件時間（台灣時間）',30);
-const eventInput=eventField.querySelector('input');
-eventInput.type='datetime-local';get('entry-fields').append(eventField);
+const chamberEntry=entryForm.elements.chamber;
+const newChamber=input('newChamber','新增 Chamber 名稱',48);
+const chamberInput=newChamber.querySelector('input');
+chamberInput.placeholder='例：PM-7';
+function showChamberName(focus=false){
+ const add=chamberEntry.value===newChamberOption;
+ newChamber.hidden=!add;chamberInput.disabled=!add;chamberInput.required=add;
+ if(add&&focus)chamberInput.focus();
+}
+get('entry-fields').append(newChamber);
+chamberEntry.addEventListener('change',()=>showChamberName(true));showChamberName();
+const eventFields=el('fieldset');eventFields.className='event-fields';
+eventFields.append(el('legend','事件時間（台灣時間）'));
+const eventGrid=el('div');eventGrid.className='grid event-grid';
+const dateField=input('eventDate','事件日期',10), clockField=input('eventClock','事件時間',5);
+const eventDate=dateField.querySelector('input'), eventClock=clockField.querySelector('input');
+eventDate.type='date';eventClock.type='time';
+eventGrid.append(dateField,clockField);eventFields.append(eventGrid);get('entry-fields').append(eventFields);
 const preselect = (new URLSearchParams(location.search).get('tool') ?? new URLSearchParams(location.search).get('machine') ?? '').trim().slice(0,60);
 if(preselect){filters.machine.value=preselect;entryForm.elements.machine.value=preselect;}
 let model='',showArchived=false,editing=null;
+const groupState=new Map();
 function rowLabels(group){
  [...get(group).querySelectorAll('.field-row')].forEach((row,i)=>{
    const name=(group==='actions'?'Action ':'料號 ')+(i+1);
@@ -65,13 +86,20 @@ function finishEditing(r=null){
  get('save-entry').textContent=editingNow?'儲存更正':'儲存紀錄';
  get('cancel-edit').hidden=!editingNow;
  if(r)for(const field of ['model','machine','chamber','type','shift'])entryForm.elements[field].value=r[field];
- eventInput.value=taipeiInput(r?.eventAt??new Date().toISOString());
- formRows(r);
- if(r){location.hash='new';entryForm.elements.model.focus();}
+ [eventDate.value,eventClock.value]=taipeiInput(r?.eventAt??new Date().toISOString()).split('T');
+ formRows(r);showChamberName();
+ if(r){get('new').hidden=false;location.hash='new';entryForm.elements.model.focus();}
 }
 get('add-action').onclick=()=>addRow('actions','',true);
 get('add-part').onclick=()=>addRow('parts','',true);
-get('cancel-edit').onclick=()=>{entryForm.reset();finishEditing();};
+get('cancel-edit').onclick=()=>{entryForm.reset();finishEditing();get('new').hidden=true;location.hash='history';};
+for(const link of document.querySelectorAll('[data-start]'))link.addEventListener('click',e=>{
+ e.preventDefault();get('new').hidden=false;
+ if(!editing&&!entryForm.elements.model.value&&model)entryForm.elements.model.value=model;
+ get('new').scrollIntoView({block:'start'});
+ entryForm.elements.model.focus({preventScroll:true});
+});
+if(location.hash==='#new')get('new').hidden=false;
 finishEditing();
 const key='machine-logbook-demo-v1';
 let rows=structuredClone(seed), online=false, timer;
@@ -88,8 +116,31 @@ async function req(path,body){
 }
 async function reload(){rows=(await req('/api/records')).map(canonical);render();}
 function format(v){return new Intl.DateTimeFormat('zh-TW',{year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',hourCycle:'h23',timeZone:'Asia/Taipei'}).format(new Date(v));}
+function dateFilter(){
+ const mode=get('date-mode').value, range=mode==='range';
+ get('date-single-wrap').hidden=range;get('date-from-wrap').hidden=!range;get('date-to-wrap').hidden=!range;
+ return range?{dateFrom:get('date-from').value,dateTo:get('date-to').value}:{
+  dateFrom:get('date-single').value,dateTo:get('date-single').value};
+}
+function fold(key, title, className, defaultOpen){
+ const node=el('details');node.className=className;node.dataset.key=key;
+ const heading=el('summary',title);node.append(heading);
+ node.open=groupState.get(key)??defaultOpen;
+ heading.addEventListener('click',()=>groupState.set(key,!node.open));
+ return node;
+}
+function refreshChambers(){
+ const names=[...new Set([...chambers,...rows.map(r=>r.chamber)])];
+ for(const [select,all] of [[filters.chamber,true],[chamberEntry,false]]){
+    const current=select.value;
+    select.replaceChildren(...(all?[new Option('全部','')]:[]),...names.map(v=>new Option(v,v)),...(all?[]:[new Option('＋ 新增 Chamber',newChamberOption)]));
+    if([...select.options].some(o=>o.value===current))select.value=current;
+ }
+ showChamberName();
+}
 function render(){
- const f={q:get('keywords').value,model,archived:showArchived,...Object.fromEntries(Object.entries(filters).map(([k,n])=>[k,n.value.trim()]))};
+ refreshChambers();
+ const f={q:get('keywords').value,model,archived:showArchived,...dateFilter(),...Object.fromEntries(Object.entries(filters).map(([k,n])=>[k,n.value.trim()]))};
  f.machine=rows.find(r=>r.machine.toLowerCase()===f.machine.toLowerCase())?.machine??f.machine;
  const modelNames=[...new Set([...models,...rows.map(r=>r.model)])];
  for(const [key,values] of [['model',modelNames],['machine',[...new Set(rows.map(r=>r.machine))].sort()]]){
@@ -101,10 +152,33 @@ function render(){
  }));
  get('archived').textContent=showArchived?'回到一般紀錄':'已刪除';
  get('archived').setAttribute('aria-pressed',String(showArchived));
- const out=search(rows,f);get('pending').setAttribute('aria-pressed',String(f.status==='待驗證'));
+ const invalid=f.dateFrom&&f.dateTo&&f.dateFrom>f.dateTo;
+ get('date-hint').hidden=!invalid;
+ const out=invalid?[]:search(rows,f);get('pending').setAttribute('aria-pressed',String(f.status==='待驗證'));
  get('count').textContent='找到 '+out.length+' 筆';get('list').replaceChildren();
  if(!out.length){get('list').append(el('p','找不到符合的紀錄。試著拿掉一個篩選條件。'));return;}
- for(const r of out){
+ const grouped=new Map(), dayFiltered=!!(f.dateFrom||f.dateTo||f.q);
+ out.forEach(r=>{
+   if(!grouped.has(r.model))grouped.set(r.model,new Map());
+   const months=grouped.get(r.model), period=taipeiInput(r.eventAt).slice(0,7);
+   if(!months.has(period))months.set(period,[]);
+   months.get(period).push(r);
+ });
+ const prefix=(showArchived?'archived':'active')+(dayFiltered?':filtered':'');
+ for(const [mi,[name,months]] of [...grouped].entries()){
+   const count=[...months.values()].reduce((n,v)=>n+v.length,0);
+   const modelGroup=fold(JSON.stringify([prefix,name]),name+' · '+count+' 筆','log-model',dayFiltered||mi===0);
+   for(const [yi,[period,records]] of [...months].entries()){
+     const [year,month]=period.split('-');
+     const dateGroup=fold(JSON.stringify([prefix,name,period]),year+'年'+month+'月 · '+records.length+' 筆','log-month',dayFiltered||yi===0);
+     for(const r of records)dateGroup.append(eventCard(r));
+     modelGroup.append(dateGroup);
+   }
+   get('list').append(modelGroup);
+ }
+}
+function eventCard(r){
+
    const art=el('article');art.className='event'+(r.archived?' archived':'');
    const meta=el('div');meta.className='meta';
    const left=el('strong',r.model+' · '+r.machine+' · Chamber '+r.chamber+' · '+r.type+' · '+r.shift);
@@ -142,7 +216,7 @@ function render(){
    const list=el('ol');list.className='updates';
    r.updates.forEach(v=>list.append(el('li',format(v.at)+' · '+v.actor+' · '+v.status+'：'+v.note)));
    if(r.updates.length)art.append(list);
-   if(r.archived){get('list').append(art);continue;}
+   if(r.archived)return art;
    const details=el('details');details.append(el('summary','補驗證／交接'));
    const form=el('form');const status=selection('status','結果',statuses);status.select.value=r.status;
    const submit=el('button','加到紀錄');submit.className='primary';
@@ -155,13 +229,13 @@ function render(){
        toast('已補上，原紀錄保留');
      }catch(err){toast(err.message);}finally{submit.disabled=false;}
    });
-   details.append(form);art.append(details);get('list').append(art);
- }
+   details.append(form);art.append(details);return art;
 }
 get('keywords').addEventListener('input',render);
+for(const id of ['date-mode','date-single','date-from','date-to'])get(id).addEventListener('change',render);
 get('pending').onclick=()=>{filters.status.value=filters.status.value==='待驗證'?'':'待驗證';render();};
 get('archived').onclick=()=>{showArchived=!showArchived;render();};
-get('clear').onclick=()=>{Object.values(filters).forEach(field=>field.value='');get('keywords').value='';model='';showArchived=false;render();};
+get('clear').onclick=()=>{Object.values(filters).forEach(field=>field.value='');get('keywords').value='';get('date-mode').value='single';for(const id of ['date-single','date-from','date-to'])get(id).value='';model='';showArchived=false;groupState.clear();render();};
 async function revise(r,kind,data){
  const input={...data,expectedRevision:r.revisions.length};
  if(online){await req('/api/records/'+encodeURIComponent(r.id)+'/'+kind,input);await reload();}
@@ -169,13 +243,20 @@ async function revise(r,kind,data){
 }
 get('entry').addEventListener('submit',async e=>{
  e.preventDefault();const form=e.currentTarget, button=get('save-entry');button.disabled=true;
- const fields=new FormData(form);const data={...Object.fromEntries(fields),actions:fields.getAll('actions'),parts:fields.getAll('parts')};
+ const fields=new FormData(form);const data={...Object.fromEntries(fields),actions:fields.getAll('actions'),parts:fields.getAll('parts'),eventAt:fields.get('eventDate')+'T'+fields.get('eventClock')};
+ delete data.eventDate;delete data.eventClock;
+ if(data.chamber===newChamberOption){
+    const typed=(data.newChamber??'').trim();
+    if(!typed||typed===newChamberOption){button.disabled=false;toast('請輸入 Chamber 名稱');return;}
+    data.chamber=[...chambers,...rows.map(r=>r.chamber)].find(v=>v.toLowerCase()===typed.toLowerCase())??typed;
+ }
+ delete data.newChamber;
  const edit=editing;
  try{
    if(edit)await revise(edit,'edit',data);
    else if(online){await req('/api/records',data);await reload();}
    else{rows.push(record(data,globalThis.crypto?.randomUUID?.()||String(Date.now())+'-'+Math.random(),new Date().toISOString(),'本機示範'));sync();}
-   finishEditing();get('clear').click();model=data.model.trim();filters.machine.value=data.machine.trim();render();location.hash='history';
+   finishEditing();get('new').hidden=true;get('clear').click();chamberEntry.value=data.chamber;showChamberName();chamberInput.value='';model=data.model.trim();filters.machine.value=data.machine.trim();render();location.hash='history';
    toast(edit?'更正已儲存，可查舊版':'已儲存，列為待驗證');
  }catch(err){toast(err.message);}finally{button.disabled=false;}
 });

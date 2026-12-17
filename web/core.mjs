@@ -9,6 +9,10 @@ const norm = v => String(v ?? '').normalize('NFKC').toLowerCase().replace(/[\s_\
 export function search(records, filters = {}) {
   const tokens = (filters.q || '').normalize('NFKC').toLowerCase().match(/base\s+pressure|[^\s,，、]+/gu) || [];
   return records.filter(r => ['machine','chamber','type','status','shift'].every(k => !filters[k] || filters[k] === r[k])).filter(r => (filters.archived ? !!r.archived : !r.archived) && (!filters.model || r.model === filters.model)).filter(r => {
+    if(!filters.dateFrom&&!filters.dateTo)return true;
+    const day=taipeiInput(r.eventAt??r.created).slice(0,10);
+    return (!filters.dateFrom||day>=filters.dateFrom)&&(!filters.dateTo||day<=filters.dateTo);
+  }).filter(r => {
     const fields = [r.model,r.machine,r.chamber,r.type,r.status,r.shift,...(r.parts??[]),...(r.actions??[]),...r.updates.map(v=>v.note)].map(norm);
     return tokens.every(t => (concepts.find(g => g.some(s => norm(t)===norm(s))) || [t]).some(word=>fields.some(v=>v.includes(norm(word)))));
   }).sort((a,b) => (b.eventAt??b.created).localeCompare(a.eventAt??a.created)||b.created.localeCompare(a.created));
@@ -36,7 +40,7 @@ function actualEventTime(v,fallback){
 }
 function fields(input,existing) {
   return {eventAt:actualEventTime(input.eventAt,existing?.eventAt),shift:select(shifts,input.shift??existing?.shift??'未填'),model:line(input.model ?? existing?.model ?? '未分類',60,1),
-    machine:line(input.machine,60,1),chamber:select(chambers,input.chamber),type:select(types,input.type),
+    machine:line(input.machine,60,1),chamber:line(input.chamber,48,1),type:select(types,input.type),
     parts:rowList(input.parts ?? [input.part ?? ''],80,0),
     actions:rowList(input.actions ?? [input.action ?? ''],600,1)};
 }

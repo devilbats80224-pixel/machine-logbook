@@ -37,7 +37,7 @@ test('simultaneous clients and multiple followups persist without overwriting hi
    assert.equal((await add(root,path,{status:'未排除',note:'first review'})).status,201);
    assert.equal((await add(root,path,{status:'已復機',note:'second review'})).status,201);
    const p='/api/records/'+x.id+'/';
-   const edit={model:'示範新機型',machine:'TOOL-NEW',chamber:'C',type:'保養',actions:['corrected','reinstall'],parts:['AA','BB'],eventAt:'2025-10-05T19:20',shift:'夜班',expectedRevision:0};
+   const edit={model:'示範新機型',machine:'TOOL-NEW',chamber:'PM-7',type:'保養',actions:['corrected','reinstall'],parts:['AA','BB'],eventAt:'2025-10-05T19:20',shift:'夜班',expectedRevision:0};
    assert.equal((await add(root,p+'edit',edit)).status,201);
    assert.equal((await add(root,p+'edit',edit)).status,409);
    assert.equal((await add(root,p+'archive',{expectedRevision:1})).status,201);
@@ -46,7 +46,7 @@ test('simultaneous clients and multiple followups persist without overwriting hi
    await stop();root=await start();
    const all=await fetch(root+'/api/records').then(r=>r.json()), current=all.find(r=>r.id===x.id);
    assert.equal(all.length,5);
-   assert.deepEqual(current.actions,['corrected','reinstall']);assert.deepEqual(current.parts,['AA','BB']);assert.equal(current.machine,'TOOL-NEW');assert.equal(current.eventAt,'2025-10-05T11:20:00.000Z');assert.equal(current.created,x.created);assert.equal(current.shift,'夜班');assert.equal(current.archived,false);assert.deepEqual(current.revisions[0].previous.actions,['first']);assert.deepEqual(current.revisions.map(v=>v.kind),['edit','archive','restore']);assert.equal(current.status,'已復機');
+   assert.deepEqual(current.actions,['corrected','reinstall']);assert.deepEqual(current.parts,['AA','BB']);assert.equal(current.machine,'TOOL-NEW');assert.equal(current.chamber,'PM-7');assert.equal(current.eventAt,'2025-10-05T11:20:00.000Z');assert.equal(current.created,x.created);assert.equal(current.shift,'夜班');assert.equal(current.archived,false);assert.deepEqual(current.revisions[0].previous.actions,['first']);assert.deepEqual(current.revisions.map(v=>v.kind),['edit','archive','restore']);assert.equal(current.status,'已復機');
    assert.deepEqual(current.updates.map(v=>v.note),['first review','second review']);
    assert.equal((await readFile(file,'utf8')).trim().split('\n').length,7);
  }finally{if(proc)await stop();await rm(dir,{recursive:true,force:true});}
@@ -59,4 +59,15 @@ test('old records keep text, model tabs filter, action and part rows remain inde
  assert.deepEqual(fresh.actions,['拆換','回裝']); assert.deepEqual(fresh.parts,['DEMO-K1','DEMO-K2']);
  assert.equal(search([r,fresh],{q:'回裝 DEMO-K2',model:'客製型號'}).length,1);
  assert.equal(search([r,fresh],{q:'回裝 DEMO-K2',model:'未分類'}).length,0);
+});
+
+test('event dates use Taipei midnight and both range boundaries are inclusive',()=>{
+ const late={...seed[0],id:'before',eventAt:'2026-11-30T15:59:00.000Z'};
+ const early={...seed[0],id:'after',eventAt:'2026-11-30T16:00:00.000Z'};
+ const end={...seed[0],id:'end',eventAt:'2026-12-01T15:59:00.000Z'};
+ const later={...seed[0],id:'later',eventAt:'2026-12-01T16:00:00.000Z'};
+ const r=[late,early,end,later];
+ assert.deepEqual(search(r,{dateFrom:'2026-12-01',dateTo:'2026-12-01'}).map(v=>v.id),['end','after']);
+ assert.deepEqual(search(r,{dateFrom:'2026-11-30',dateTo:'2026-12-01',chamber:'B',q:'真空'}).map(v=>v.id),['end','after','before']);
+ assert.deepEqual(search(r,{dateFrom:'2026-12-02',dateTo:'2026-11-30'}),[]);
 });

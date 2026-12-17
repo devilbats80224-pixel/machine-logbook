@@ -1,16 +1,24 @@
 <!doctype html>
 <html lang="zh-Hant-TW"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>機台日誌</title><link rel="stylesheet" href="./style.css"></head>
-<body><header><div class="wrap head"><div class="brand"><span aria-hidden="true">▤</span> 機台日誌</div><span class="badge" id="mode">示範資料</span></div></header>
+<body><header><div class="wrap head"><div class="brand"><span aria-hidden="true">▤</span> 機台日誌</div><div class="header-tools"><span class="badge" id="mode">示範資料</span><a class="quick-add" href="#new" data-start>記一筆</a></div></div></header>
 <main class="wrap">
-<section class="hero"><p class="eyebrow">設備紀錄・交班快查</p><h1>這台機器，<br class="mobile">上次做了什麼？</h1><p>查換件、保養與復機結果；忙的時候先記一筆，交班再補。</p><a class="primary" href="#new">＋ 記一筆</a><a class="secondary" href="#history">查紀錄 ↓</a></section>
+<section class="hero"><p class="eyebrow">設備紀錄・交班快查</p><h1>這台機器，<br class="mobile">上次做了什麼？</h1><p>查換件、保養與復機結果；忙的時候先記一筆，交班再補。</p><a class="primary" href="#new" data-start>＋ 記一筆</a><a class="secondary" href="#history">查紀錄 ↓</a></section>
 <p id="notice" class="notice">只用假資料試填。這個預覽的新增紀錄只留在目前瀏覽器。</p>
-<section id="history" class="panel"><div class="section-title"><h2>查紀錄</h2><button id="pending" class="chip" type="button" aria-pressed="false">只看待驗證</button></div>
-<label class="search">關鍵字<input id="keywords" type="search" autocomplete="off" placeholder="例：抽氣慢、真空、DEMO-OR-042"></label>
-<div id="model-tabs" class="tabs" aria-label="依機型分類"></div><div id="filters" class="grid"></div><div class="results"><span id="count" role="status" aria-live="polite"></span><span class="list-controls"><button id="archived" class="quiet" type="button" aria-pressed="false">已刪除</button><button id="clear" class="quiet" type="button">清除篩選</button></span></div>
-<div id="list"></div></section>
-<section id="new" class="panel"><h2 id="entry-title">記一筆</h2><p class="muted">先記做了什麼。結果還不知道，交班的人可以接著補。</p><form id="entry"><div id="entry-fields" class="grid"></div>
+<section id="new" class="panel" hidden><h2 id="entry-title">記一筆</h2><p class="muted">先記做了什麼。結果還不知道，交班的人可以接著補。</p><form id="entry"><div id="entry-fields" class="grid"></div>
 <fieldset><legend>動作</legend><div id="actions"></div><button class="quiet add-row" type="button" id="add-action">＋ 新增 Action</button></fieldset>
 <fieldset><legend>料號 <small>選填</small></legend><div id="parts"></div><button class="quiet add-row" type="button" id="add-part">＋ 新增料號</button></fieldset>
 <button class="primary" id="save-entry">儲存紀錄</button><button type="button" id="cancel-edit" class="quiet" hidden>取消編輯</button></form></section>
+<section id="history" class="panel"><div class="section-title"><h2>查紀錄</h2><button id="pending" class="chip" type="button" aria-pressed="false">只看待驗證</button></div>
+<label class="search">關鍵字<input id="keywords" type="search" autocomplete="off" placeholder="例：抽氣慢、真空、DEMO-OR-042"></label>
+<div class="grid dates">
+<label>日期方式<select id="date-mode" aria-label="日期方式"><option value="single">單日</option><option value="range">日期區間</option></select></label>
+<label id="date-single-wrap">單日查詢<input id="date-single" type="date"></label>
+<label id="date-from-wrap" hidden>起始日期<input id="date-from" type="date"></label>
+<label id="date-to-wrap" hidden>結束日期<input id="date-to" type="date"></label>
+</div>
+<p id="date-hint" class="muted" role="status" hidden>起始日期不能晚於結束日期。</p>
+<div id="model-tabs" class="tabs" aria-label="依機型分類"></div><div id="filters" class="grid"></div><div class="results"><span id="count" role="status" aria-live="polite"></span><span class="list-controls"><button id="archived" class="quiet" type="button" aria-pressed="false">已刪除</button><button id="clear" class="quiet" type="button">清除篩選</button></span></div>
+<div id="list"></div></section>
+
 <p id="feedback" role="status" aria-live="polite"></p>
 </main><footer class="wrap">機台日誌 · 示範版 · 請勿輸入真實機台或人員資料</footer><script type="module" src="./app.mjs"></script></body></html>

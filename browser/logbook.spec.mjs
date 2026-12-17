@@ -13,11 +13,14 @@ test('phone preview: Chamber, filter+search, record, add result, reopen',async({
  await expect(page.locator('#count')).toHaveText('找到 1 筆');
  await page.getByRole('searchbox').fill('找不到');
  await expect(page.locator('#count')).toHaveText('找到 0 筆');
- await page.locator('#entry').getByLabel('Chamber').selectOption('B');
+ await page.getByRole('link',{name:'記一筆',exact:true}).click();
+ await page.locator('#entry select[name=chamber]').selectOption({label:'＋ 新增 Chamber'});
+ await page.getByLabel('新增 Chamber 名稱',{exact:true}).fill('PM-7');
  await page.locator('#entry').getByLabel('機型').fill('示範 9000');
  await page.locator('#entry').getByLabel('Tool ID').fill('MY-TOOL-1');
  await page.locator('#entry').getByLabel('班別').selectOption('夜班');
- await page.getByLabel('事件時間（台灣時間）').fill('2025-10-05T19:20');
+ await page.getByLabel('事件日期',{exact:true}).fill('2025-10-05');
+ await page.getByLabel('事件時間',{exact:true}).fill('19:20');
  await page.getByLabel('料號 1',{exact:true}).fill('DEMO-007');
  await page.getByRole('button',{name:'新增料號'}).click();
  await page.getByLabel('料號 2',{exact:true}).fill('EXAMPLE-22');
@@ -29,6 +32,8 @@ test('phone preview: Chamber, filter+search, record, add result, reopen',async({
  await expect(page.getByRole('button',{name:'示範 9000'})).toHaveAttribute('aria-pressed','true');
  await expect(row.getByText('裝回並確認外觀')).toBeVisible();
  await expect(row.getByText('EXAMPLE-22')).toBeVisible();
+ await expect(row.getByText('Chamber PM-7',{exact:false})).toBeVisible();
+ await page.locator('#filters').getByLabel('Chamber').selectOption('PM-7');
  await expect(row.getByText('事件 2025/10/05 19:20')).toBeVisible();
  await expect(row.getByText('夜班',{exact:false}).first()).toBeVisible();
  const logged=await row.locator('time').nth(1).getAttribute('datetime');
@@ -42,7 +47,8 @@ test('phone preview: Chamber, filter+search, record, add result, reopen',async({
  await row.getByRole('button',{name:'加到紀錄'}).click();
  await row.getByRole('button',{name:'編輯',exact:true}).click();
  await page.locator('#entry').getByLabel('Tool ID').fill('MY-TOOL-2');
- await page.getByLabel('事件時間（台灣時間）').fill('2025-10-04T18:10');
+ await page.getByLabel('事件日期',{exact:true}).fill('2025-10-04');
+ await page.getByLabel('事件時間',{exact:true}).fill('18:10');
  await page.getByRole('button',{name:'儲存更正'}).click();
  await expect(row.getByText('MY-TOOL-2',{exact:false})).toBeVisible();
  await expect(row.getByText('事件 2025/10/04 18:10')).toBeVisible();
@@ -57,7 +63,41 @@ test('phone preview: Chamber, filter+search, record, add result, reopen',async({
  await expect(row).toHaveCount(0);
  await page.reload();
  await page.getByRole('button',{name:'清除篩選'}).click();
+ await page.getByRole('button',{name:'示範 9000',exact:true}).click();
+ await page.locator('#filters').getByLabel('Chamber').selectOption('PM-7');
  await expect(row.getByText('測試結果正常',{exact:false})).toBeVisible();
  await expect(row.getByText('試填：抽氣慢，換了密封件',{exact:true})).toBeVisible();
  expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);
+});
+
+test('date-only and range filters, model/month folds and sticky entry on narrow screens',async({page})=>{
+ await page.setViewportSize({width:320,height:720});
+ await page.addInitScript(()=>{
+   const records=Array.from({length:44},(_,i)=>({id:'archive-'+i,created:'2026-12-18T02:00:00.000Z',eventAt:i===0?'2026-11-30T16:20:00.000Z':i===1?'2026-11-30T15:50:00.000Z':'2026-12-17T10:00:00.000Z',actor:'示範',model:i%2===0?'測試 5500':'測試 2300',machine:'DEMO-'+i,chamber:'B',type:'換件',actions:['測試紀錄 '+i],parts:[],status:'待驗證',shift:'夜班',revisions:[],updates:[],archived:false}));
+   localStorage.setItem('machine-logbook-demo-v1',JSON.stringify(records));
+ });
+ await page.goto(pathToFileURL(resolve('dist/index.html')).href);
+ await expect(page.locator('#count')).toHaveText('找到 44 筆');
+ const models=page.locator('details.log-model');
+ await expect(models).toHaveCount(2);
+ await expect(page.locator('.log-month').filter({hasText:'2026年11月'})).toHaveCount(1);
+ await models.first().locator(':scope > summary').click();
+ await expect(models.first()).not.toHaveAttribute('open','');
+ await page.getByLabel('單日查詢',{exact:true}).fill('2026-12-01');
+ await expect(page.locator('#count')).toHaveText('找到 1 筆');
+ await expect(page.getByText('測試紀錄 0',{exact:true})).toBeVisible();
+ await page.getByLabel('日期方式',{exact:true}).selectOption('range');
+ await page.getByLabel('起始日期',{exact:true}).fill('2026-11-30');
+ await page.getByLabel('結束日期',{exact:true}).fill('2026-12-01');
+ await expect(page.locator('#count')).toHaveText('找到 2 筆');
+ await page.getByRole('button',{name:'清除篩選'}).click();
+ await page.locator('footer').scrollIntoViewIfNeeded();
+ const quick=page.getByRole('link',{name:'記一筆',exact:true});
+ await expect(quick).toBeInViewport();
+ await quick.click();
+ const date=page.getByLabel('事件日期',{exact:true}), time=page.getByLabel('事件時間',{exact:true});
+ await expect(date).toBeVisible(); await expect(time).toBeVisible();
+ const bounds=await time.boundingBox(), area=await page.locator('#new').boundingBox();
+ expect(bounds.x+bounds.width).toBeLessThanOrEqual(area.x+area.width);
+ expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBeLessThanOrEqual(320);
 });
