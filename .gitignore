@@ -1,0 +1,13 @@
+.env
+.env.*
+*.pem
+*.key
+*.sqlite*
+*.jsonl
+data/
+node_modules/
+dist/
+.DS_Store
+
+test-results/
+playwright-report/
