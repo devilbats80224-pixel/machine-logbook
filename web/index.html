@@ -1,0 +1,13 @@
+<!doctype html>
+<html lang="zh-Hant-TW"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>機台日誌</title><link rel="stylesheet" href="./style.css"></head>
+<body><header><div class="wrap head"><div class="brand"><span aria-hidden="true">▤</span> 機台日誌</div><span class="badge" id="mode">示範資料</span></div></header>
+<main class="wrap">
+<section class="hero"><p class="eyebrow">設備紀錄・交班快查</p><h1>這台機器，<br class="mobile">上次做了什麼？</h1><p>查換件、保養與復機結果；忙的時候先記一筆，交班再補。</p><a class="primary" href="#new">＋ 記一筆</a><a class="secondary" href="#history">查紀錄 ↓</a></section>
+<p id="notice" class="notice">只用假資料試填。這個預覽的新增紀錄只留在目前瀏覽器。</p>
+<section id="history" class="panel"><div class="section-title"><h2>查紀錄</h2><button id="pending" class="chip" type="button" aria-pressed="false">只看待驗證</button></div>
+<label class="search">關鍵字<input id="keywords" type="search" autocomplete="off" placeholder="例：抽氣慢、真空、DEMO-OR-042"></label>
+<div id="filters" class="grid"></div><div class="results"><span id="count" role="status" aria-live="polite"></span><button id="clear" class="quiet" type="button">清除篩選</button></div>
+<div id="list"></div></section>
+<section id="new" class="panel"><h2>記一筆</h2><p class="muted">先記做了什麼。結果還不知道，交班的人可以接著補。</p><form id="entry"><div id="entry-fields" class="grid"></div><label>料號 <small>選填</small><input name="part" maxlength="80" placeholder="例：DEMO-OR-042"></label><label>做過什麼？<textarea name="action" required maxlength="600" rows="3" placeholder="例：抽氣慢，換了密封件"></textarea></label><button class="primary">儲存紀錄</button></form></section>
+<p id="feedback" role="status" aria-live="polite"></p>
+</main><footer class="wrap">機台日誌 · 示範版 · 請勿輸入真實機台或人員資料</footer><script type="module" src="./app.mjs"></script></body></html>
