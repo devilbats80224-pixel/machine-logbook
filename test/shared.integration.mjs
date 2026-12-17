@@ -1,0 +1,57 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {setupShared} from './shared-fixture.mjs';
+const entry={model:'DEMO FAMILY',machine:'TOOL-1',chamber:'PM-7',type:'換件',shift:'夜班',actions:['更換'],parts:['P-7'],eventAt:'2026-12-17T20:31'};
+test('on PostgreSQL: shared invitation authorization, durable history, stale edits and immediate revocation',async()=>{
+ const fixture=await setupShared();
+ const {origin,pool,owner,editor,viewer}=fixture;
+ const api=(path,{token,body,requestOrigin=origin}={})=>fetch(origin+'/api/shared/'+path,{method:body===undefined?'GET':'POST',headers:{...(body===undefined?{}:{'Content-Type':'application/json',Origin:requestOrigin}),...(token?{Cookie:token}:{})},...(body===undefined?{}:{body:JSON.stringify(body)})});
+ const enter=async token=>{
+   const response=await api('redeem',{body:{token}});
+   assert.equal(response.status,204);
+   const cookie=response.headers.get('set-cookie');
+   assert.match(cookie,/^__Host-logbook=/);
+   assert.match(cookie,/Secure; HttpOnly; SameSite=Strict/);
+   assert.equal(cookie.includes(token),false);
+   return cookie.split(';')[0];
+ };
+ try{
+   assert.equal((await api('records')).status,401);
+   assert.equal((await api('records',{body:entry})).status,401);
+   assert.equal((await api('redeem',{body:{token:owner.token},requestOrigin:'https://outside.invalid'})).status,403);
+   assert.equal((await api('redeem',{body:{token:'bad'}})).status,401);
+   const own=await enter(owner.token), staff=await enter(editor.token), read=await enter(viewer.token);
+   assert.equal((await api('invites',{token:staff})).status,403);
+   assert.equal((await api('records',{token:read,body:entry})).status,403);
+   assert.equal((await api('records',{token:staff,body:entry,requestOrigin:'https://outside.invalid'})).status,403);
+   const saved=await api('records',{token:staff,body:{...entry,actor:'not the server actor'}});
+   assert.equal(saved.status,201);
+   const record=await saved.json();
+   assert.equal(record.actor,'示範夜班');
+   assert.equal((await (await api('records',{token:read})).json())[0].id,record.id);
+   const url='records/'+record.id+'/';
+   const changes=await Promise.all([api(url+'edit',{token:staff,body:{...entry,expectedRevision:0,actions:['修正 1']}}),api(url+'edit',{token:own,body:{...entry,expectedRevision:0,actions:['修正 2']}})]);
+   assert.deepEqual(changes.map(v=>v.status).sort(),[201,409]);
+   const patched=await (await api('records',{token:own})).json();
+   assert.deepEqual(patched[0].revisions[0].previous.actions,['更換']);
+   assert.equal((await api(url+'updates',{token:staff,body:{status:'已復機',note:'完成驗證'}})).status,201);
+   assert.equal((await api(url+'archive',{token:staff,body:{expectedRevision:1}})).status,201);
+   assert.equal((await api(url+'restore',{token:staff,body:{expectedRevision:2}})).status,403);
+   assert.equal((await api(url+'restore',{token:own,body:{expectedRevision:2}})).status,201);
+   const invite=await api('invites',{token:own,body:{label:'新讀者',role:'viewer',days:7}});
+   assert.equal(invite.status,201);
+   const issued=await invite.json();const u=new URL(issued.link);
+   assert.equal(u.origin,origin);assert.equal(u.search,'');
+   const issuedSecret=new URLSearchParams(u.hash.slice(1)).get('invite');
+   const meta=await (await api('invites',{token:own})).text();
+   assert.equal(meta.includes(issuedSecret),false);
+   assert.equal((await api('invites/'+editor.id+'/revoke',{token:own,body:{}})).status,204);
+   assert.equal((await api('records',{token:staff})).status,401);
+   assert.equal((await api('redeem',{body:{token:editor.token}})).status,401);
+   const all=await (await api('records',{token:own})).json();
+   assert.equal(all[0].updates[0].note,'完成驗證');
+   const hashes=await pool.query('SELECT token_hash FROM logbook_invites');
+   assert.equal(hashes.rows.some(h=>h.token_hash===issuedSecret),false);
+   assert.ok(hashes.rows.every(h=>/^[0-9a-f]{64}$/.test(h.token_hash)));
+ }finally{await fixture.close();}
+});
