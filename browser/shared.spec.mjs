@@ -1,3 +1,4 @@
+
 import {test,expect} from '@playwright/test';
 import {setupShared} from '../test/shared-fixture.mjs';
 test.skip(!process.env.LOGBOOK_TEST_DATABASE_URL,'Requires local PostgreSQL');
@@ -68,4 +69,41 @@ test('optional unlimited link reopens after bounded session and can be individua
   const oldValid=await f.pool.query("SELECT label FROM logbook_invites WHERE expires_at>now() AND label IN ($1,$2)",['示範不限期','示範訪客']);
   expect(oldValid.rows).toEqual([{label:'示範訪客'}]);
  }finally{await Promise.all(cs.map(x=>x.close()));await f.close();}
+});
+
+test('owner resumes at the plain root from another site in the same browser; new browser gets safe guidance', async({browser})=>{
+ const f=await setupShared();
+ // A different site, fulfilled locally; no external DNS or requests.
+ const outside='https://launcher.invalid/';
+ const owner=await browser.newContext(), visitor=await browser.newContext();
+ try{
+   const first=await owner.newPage();
+   const management='管理邀請連結';
+   await first.goto(f.origin+'/#invite='+f.owner.token);
+   await expect(first.getByText(management,{exact:true})).toBeVisible();
+   expect(first.url()).toBe(f.origin+'/');
+   await first.close();
+   async function viaLauncher(ctx){
+     const p=await ctx.newPage();
+     await p.route(outside,route=>route.fulfill({contentType:'text/html; charset=utf-8',
+       body:'<a href="'+f.origin+'/">機台日誌</a>'}));
+     await p.goto(outside);
+     await p.getByRole('link',{name:'機台日誌'}).click();
+     return p;
+   }
+   const resumed=await viaLauncher(owner);
+   await expect(resumed.getByText(management,{exact:true})).toBeVisible();
+   expect(resumed.url()).toBe(f.origin+'/');
+   const anonymous=await viaLauncher(visitor);
+   await expect(anonymous.getByText('請從管理者給你的邀請連結進入，不用建立帳號。')).toBeVisible();
+   await expect(anonymous.getByText(management,{exact:true})).toHaveCount(0);
+   await expect(anonymous.getByText('管理者請開啟原本私下收到的管理連結；同事請使用原邀請連結。')).toBeVisible();
+   await f.pool.query('UPDATE logbook_sessions SET expires_at=now()-interval \'1 second\' WHERE invite_id=$1',[f.owner.id]);
+   const expired=await viaLauncher(owner);
+   await expect(expired.getByText('管理者請開啟原本私下收到的管理連結；同事請使用原邀請連結。')).toBeVisible();
+   await expect(expired.getByText(management,{exact:true})).toHaveCount(0);
+ }finally{
+   await Promise.all([owner.close(),visitor.close()]);
+   await f.close();
+ }
 });

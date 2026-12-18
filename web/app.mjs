@@ -326,7 +326,7 @@ async function enterShared(){
    for(const link of document.querySelectorAll('[data-start]'))link.hidden=isViewer();
    if(isViewer())get('new').hidden=true;
    if(identity.role==='owner')manageInvites();
- }catch(e){get('gate-message').textContent=e.status===401?(token?'邀請連結已過期或停用，請向管理者索取新連結。':'請從管理者給你的邀請連結進入，不用建立帳號。'):'共用服務暫時無法使用，請稍候再試。';}
+ }catch(e){get('gate-help').hidden=e.status!==401;get('gate-message').textContent=e.status===401?(token?'邀請連結已過期或停用，請向管理者索取新連結。':'請從管理者給你的邀請連結進入，不用建立帳號。'):'共用服務暫時無法使用，請稍候再試。';}
 }
 if(shared){
  enterShared();
