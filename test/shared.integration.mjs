@@ -22,6 +22,16 @@ test('on PostgreSQL: shared invitation authorization, durable history, stale edi
    assert.equal((await api('redeem',{body:{token:'bad'}})).status,401);
    const own=await enter(owner.token), staff=await enter(editor.token), read=await enter(viewer.token);
    assert.equal((await api('invites',{token:staff})).status,403);
+   const open=await api('invites',{token:own,body:{role:'editor',days:'unlimited',label:'示範不限期編輯'}});
+   assert.equal(open.status,201);
+   const openData=await open.json(), openToken=new URLSearchParams(new URL(openData.link).hash.slice(1)).get('invite');
+   assert.equal(openData.expiresAt,null);
+   assert.equal((await (await api('session',{token:await enter(openToken)})).json()).role,'editor');
+   const managed=await (await api('invites',{token:own})).text();
+   assert.equal(managed.includes(openToken),false);
+   assert.equal((await api('invites',{token:own,body:{role:'owner',days:'unlimited',label:'不允許'}})).status,400);
+   assert.equal((await api('invites',{token:own,body:{role:'viewer',days:null,label:'不允許'}})).status,400);
+
    assert.equal((await api('records',{token:read,body:entry})).status,403);
    assert.equal((await api('records',{token:staff,body:entry,requestOrigin:'https://outside.invalid'})).status,403);
    const saved=await api('records',{token:staff,body:{...entry,actor:'not the server actor'}});

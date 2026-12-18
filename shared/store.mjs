@@ -48,9 +48,10 @@ export function createStore(pool,schema='machine_logbook'){
  const sql=q=>q.replace(/\blogbook_(invites|sessions|records)\b/g,v=>namespace+'.'+v);
  const query=(q,args)=>pool.query(sql(q),args);
  async function addInvite({label:name,role,days},allowOwner=false){
-   if(!['viewer','editor',...(allowOwner?['owner']:[])].includes(role)||!Number.isInteger(days)||days<1||days>365)throw publicError(400,'請選擇邀請權限與有效天數');
+   const unlimited=days==='unlimited'&&!allowOwner&&['viewer','editor'].includes(role);
+   if(!['viewer','editor',...(allowOwner?['owner']:[])].includes(role)||(!unlimited&&(!Number.isInteger(days)||days<1||days>365)))throw publicError(400,'請選擇邀請權限與有效天數');
    const token=secret(), id=randomUUID();
-   const expiresAt=new Date(Date.now()+days*86400000).toISOString();
+   const expiresAt=unlimited?null:new Date(Date.now()+days*86400000).toISOString();
    const clean=label(name);
    await query('INSERT INTO logbook_invites (id,token_hash,label,role,expires_at) VALUES ($1,$2,$3,$4,$5)',[id,hash(token),clean,role,expiresAt]);
    return {id,token,label:clean,role,expiresAt};
@@ -61,15 +62,15 @@ export function createStore(pool,schema='machine_logbook'){
      if(!validToken(token))return null;
      const session=secret();
      const {rows}=await query(`INSERT INTO logbook_sessions(token_hash,invite_id,expires_at)
-       SELECT $2,id,LEAST(expires_at,$3::timestamptz) FROM logbook_invites
-       WHERE token_hash=$1 AND revoked_at IS NULL AND expires_at>now()
+       SELECT $2,id,LEAST(COALESCE(expires_at,$3::timestamptz),$3::timestamptz) FROM logbook_invites
+       WHERE token_hash=$1 AND revoked_at IS NULL AND (expires_at IS NULL OR expires_at>now())
        RETURNING expires_at`,[hash(token),hash(session),new Date(Date.now()+week).toISOString()]);
      return rows.length?{session,expiresAt:rows[0].expires_at}:null;
    },
    async identity(session){
      if(!validToken(session))return null;
      const {rows}=await query(`SELECT i.id,i.label,i.role FROM logbook_invites i JOIN logbook_sessions s ON s.invite_id=i.id
-       WHERE s.token_hash=$1 AND s.expires_at>now() AND i.expires_at>now() AND i.revoked_at IS NULL`,[hash(session)]);
+       WHERE s.token_hash=$1 AND s.expires_at>now() AND (i.expires_at IS NULL OR i.expires_at>now()) AND i.revoked_at IS NULL`,[hash(session)]);
      return rows[0]??null;
    },
    async logout(session){if(validToken(session))await query('DELETE FROM logbook_sessions WHERE token_hash=$1',[hash(session)]);},

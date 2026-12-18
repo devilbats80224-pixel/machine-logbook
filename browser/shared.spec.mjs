@@ -30,3 +30,42 @@ test('two separate browser sessions share a record; outsider and revoked session
    await expect(v.getByText('手機新增假紀錄',{exact:true})).toHaveCount(0);
  }finally{await Promise.all([writer.close(),reader.close(),anonymous.close()]);await f.close();}
 });
+
+test('optional unlimited link reopens after bounded session and can be individually revoked',async({browser})=>{
+ const f=await setupShared({legacy:true});
+ const cs=await Promise.all([browser.newContext(),browser.newContext(),browser.newContext()]);
+ const [owner,reader,finite]=await Promise.all(cs.map(x=>x.newPage()));
+ const requestUrls=[];reader.on('request',r=>requestUrls.push(r.url()));
+ const prompt='請從管理者給你的邀請連結進入，不用建立帳號。';
+ try{
+  await owner.goto(f.origin+'/#invite='+f.owner.token);
+  await owner.getByText('管理邀請連結',{exact:true}).click();
+  await expect(owner.getByLabel('有效時間')).toHaveValue('30');
+  await owner.getByLabel('對象或用途').fill('示範不限期');
+  await owner.getByLabel('權限').selectOption('viewer');
+  await owner.getByLabel('有效時間').selectOption('unlimited');
+  await owner.getByRole('button',{name:'產生邀請連結'}).click();
+  const field=owner.getByLabel('只顯示這次，請複製後傳給對方');
+  await expect(field).toBeVisible();
+  const link=await field.inputValue();
+  await reader.goto(link);await expect(reader.getByRole('heading',{name:'查紀錄'})).toBeVisible();
+  expect(reader.url()===f.origin+'/').toBe(true);
+  const readBound=await f.pool.query("SELECT count(*)::int AS n FROM logbook_sessions s JOIN logbook_invites i ON i.id=s.invite_id WHERE i.label=$1 AND i.expires_at IS NULL AND s.expires_at>now() AND s.expires_at<=now()+interval '7 days'",['示範不限期']);
+  expect(readBound.rows[0].n).toBe(1);
+  await f.pool.query("UPDATE logbook_sessions s SET expires_at=now()-interval '1 second' FROM logbook_invites i WHERE s.invite_id=i.id AND i.label=$1",['示範不限期']);
+  await reader.reload();await expect(reader.getByText(prompt)).toBeVisible();
+  await reader.goto(link);await expect(reader.getByRole('heading',{name:'查紀錄'})).toBeVisible();
+  await finite.goto(f.origin+'/#invite='+f.viewer.token);
+  await expect(finite.getByRole('heading',{name:'查紀錄'})).toBeVisible();
+  owner.once('dialog',d=>d.accept());
+  await owner.locator('.invite-manager li').filter({hasText:'示範不限期'}).getByRole('button',{name:'停用'}).click();
+  await expect(owner.locator('.invite-manager li').filter({hasText:'示範不限期'})).toContainText('已停用');
+  await reader.reload();await expect(reader.getByText(prompt)).toBeVisible();
+  await reader.goto(link);await expect(reader.getByText('邀請連結已過期或停用，請向管理者索取新連結。')).toBeVisible();
+  await finite.reload();await expect(finite.getByRole('heading',{name:'查紀錄'})).toBeVisible();
+  const token=new URLSearchParams(new URL(link).hash.slice(1)).get('invite');
+  expect(requestUrls.every(url=>!url.includes(token))).toBe(true);
+  const oldValid=await f.pool.query("SELECT label FROM logbook_invites WHERE expires_at>now() AND label IN ($1,$2)",['示範不限期','示範訪客']);
+  expect(oldValid.rows).toEqual([{label:'示範訪客'}]);
+ }finally{await Promise.all(cs.map(x=>x.close()));await f.close();}
+});

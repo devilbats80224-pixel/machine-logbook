@@ -270,15 +270,15 @@ function manageInvites(){
  submit.className='primary';
  const role=selection('role','權限',['editor','viewer']);
  role.select.options[0].text='可填寫';role.select.options[1].text='唯讀';
- const days=selection('days','有效時間',['7','30','90']);
- for(const option of days.select.options)option.text=option.value+' 天';
+ const days=selection('days','有效時間',['7','30','90','unlimited']);
+ for(const option of days.select.options)option.text=option.value==='unlimited'?'不限期（可手動停用）':option.value+' 天';
  days.select.value='30';
  form.append(input('label','對象或用途',80),role.wrapper,days.wrapper,submit);
  const load=async()=>{
    const rows=await req('/api/invites');
    items.replaceChildren(...rows.map(r=>{
-     const expired=Date.parse(r.expires_at)<=Date.now();
-     const li=el('li',r.label+' · '+(r.role==='viewer'?'唯讀':'可填寫')+' · '+(r.revoked_at?'已停用':expired?'已過期':'到期 '+format(r.expires_at)));
+     const expired=r.expires_at!==null&&Date.parse(r.expires_at)<=Date.now();
+     const li=el('li',r.label+' · '+(r.role==='viewer'?'唯讀':'可填寫')+' · '+(r.revoked_at?'已停用':expired?'已過期':r.expires_at===null?'不限期':'到期 '+format(r.expires_at)));
      if(!r.revoked_at&&!expired){
        const stop=el('button','停用');stop.className='quiet';stop.onclick=async()=>{
          if(!window.confirm('停用後，這條連結已開啟的瀏覽器也會失去權限。確定停用？'))return;
@@ -293,7 +293,7 @@ function manageInvites(){
  };
  panel.addEventListener('toggle',()=>{if(panel.open)load().catch(e=>toast(e.message));});
  form.addEventListener('submit',async e=>{
-   e.preventDefault();submit.disabled=true;const data=Object.fromEntries(new FormData(form));data.days=Number(data.days);
+   e.preventDefault();submit.disabled=true;const data=Object.fromEntries(new FormData(form));if(data.days!=='unlimited')data.days=Number(data.days);
    try{
      const result=await req('/api/invites',data);
      const w=input('invite-result','只顯示這次，請複製後傳給對方',2048,false);const field=w.querySelector('input');
@@ -303,7 +303,7 @@ function manageInvites(){
      output.replaceChildren(w,copy);form.reset();days.select.value='30';await load();
    }catch(e){toast(e.message);}finally{submit.disabled=false;}
  });
- panel.append(el('p','每條連結可單獨停用，不必叫其他人換連結。'),form,output,items);
+ panel.append(el('p','不限期連結仍可單獨停用；瀏覽器登入最多保留 7 天，到期後可重新開啟原連結。'),form,output,items);
  document.querySelector('main').append(panel);
 }
 async function enterShared(){
@@ -328,7 +328,15 @@ async function enterShared(){
    if(identity.role==='owner')manageInvites();
  }catch(e){get('gate-message').textContent=e.status===401?(token?'邀請連結已過期或停用，請向管理者索取新連結。':'請從管理者給你的邀請連結進入，不用建立帳號。'):'共用服務暫時無法使用，請稍候再試。';}
 }
-if(shared)enterShared();
+if(shared){
+ enterShared();
+ // Reopening the original URL in an expired tab can be fragment-only navigation.
+ window.addEventListener('hashchange',()=>{
+   if(!new URLSearchParams(location.hash.slice(1)).has('invite'))return;
+   if(document.querySelector('.gate').hidden)location.reload();
+   else enterShared();
+ });
+}
 else render();
 if(!shared&&location.protocol!=='file:'&&!globalThis.STANDALONE_LOGBOOK){
  req('/api/records').then(data=>{

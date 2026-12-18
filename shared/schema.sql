@@ -7,6 +7,11 @@ CREATE TABLE IF NOT EXISTS logbook_invites (
   expires_at timestamptz NOT NULL,
   revoked_at timestamptz
 );
+ALTER TABLE logbook_invites ALTER COLUMN expires_at DROP NOT NULL;
+DO $$ BEGIN
+  ALTER TABLE logbook_invites ADD CONSTRAINT logbook_owner_invite_finite
+    CHECK (role <> 'owner' OR expires_at IS NOT NULL);
+EXCEPTION WHEN duplicate_object THEN NULL; END $$;
 CREATE UNIQUE INDEX IF NOT EXISTS logbook_single_owner ON logbook_invites (role) WHERE role = 'owner';
 CREATE TABLE IF NOT EXISTS logbook_sessions (
   token_hash char(64) PRIMARY KEY,

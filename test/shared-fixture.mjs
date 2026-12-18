@@ -5,18 +5,20 @@ import {readFileSync} from 'node:fs';
 import {createStore,migrate} from '../shared/store.mjs';
 import {buildHandler} from '../shared/http.mjs';
 
-export async function setupShared(){
+export async function setupShared({legacy=false}={}){
  const uri=new URL(process.env.LOGBOOK_TEST_DATABASE_URL??'');
  if(uri.hostname!=='127.0.0.1'||uri.pathname!=='/logbook_ci'||uri.search)throw Error('integration tests need a disposable local logbook_ci PostgreSQL');
  const schema='test_'+randomUUID().replaceAll('-','');
  const control=new pg.Pool({connectionString:uri.href,max:1});
  await control.query('CREATE SCHEMA '+schema);
  const pool=new pg.Pool({connectionString:uri.href,options:'-c search_path='+schema,max:4});
- await migrate(pool,schema);
+ if(legacy)await pool.query(readFileSync(new URL("./fixtures/logbook-old-invite-schema.sql",import.meta.url),"utf8"));
+ else await migrate(pool,schema);
  const store=createStore(pool,schema);
  const owner=await store.addInvite({label:'示範管理',role:'owner',days:7},true);
  const editor=await store.addInvite({label:'示範夜班',role:'editor',days:7});
  const viewer=await store.addInvite({label:'示範訪客',role:'viewer',days:7});
+ if(legacy)await migrate(pool,schema);
  const assets={'/':'index.html','/app.mjs':'app.mjs','/core.mjs':'core.mjs','/style.css':'style.css'};
  let handler;
  const server=createServer((req,res)=>{
