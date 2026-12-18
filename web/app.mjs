@@ -1,4 +1,4 @@
-import {models,chambers,types,shifts,statuses,taipeiInput,search,record,followup,canonical,change,applyChange,seed} from './core.mjs';
+import {models,chambers,types,shifts,statuses,taipeiInput,search,record,followup,canonical,change,applyChange,seed,inviteTokenFromPastedLink} from './core.mjs';
 const el=(tag,text)=>{const node=document.createElement(tag);if(text!==undefined)node.textContent=text;return node;};
 const get=id=>document.getElementById(id);
 const shared=!!document.querySelector('meta[name="logbook-mode"][content="shared"]');
@@ -306,13 +306,17 @@ function manageInvites(){
  panel.append(el('p','不限期連結仍可單獨停用；瀏覽器登入最多保留 7 天，到期後可重新開啟原連結。'),form,output,items);
  document.querySelector('main').append(panel);
 }
-async function enterShared(){
- const main=document.querySelector('main'), gate=document.querySelector('.gate');
- const fragment=new URLSearchParams(location.hash.slice(1));
- const token=fragment.get('invite');
- if(token!==null)history.replaceState(null,'',location.pathname+location.search);
+let enteringShared=false;
+async function enterShared(pastedToken=null){
+ if(enteringShared)return;
+ const main=document.querySelector('main'), gate=document.querySelector('.gate'), paste=get('invite-paste');
+ const fragmentToken=new URLSearchParams(location.hash.slice(1)).get('invite');
+ const token=pastedToken??fragmentToken;
+ if(fragmentToken!==null)history.replaceState(null,'',location.pathname+location.search);
+ enteringShared=true;
+ let redeemed=false;
  try{
-   if(token!==null)await req('/api/redeem',{token});
+   if(token!==null){await req('/api/redeem',{token});redeemed=true;}
    identity=await req('/api/session');
    online=true;await reload();
    gate.hidden=true;main.hidden=false;
@@ -326,9 +330,31 @@ async function enterShared(){
    for(const link of document.querySelectorAll('[data-start]'))link.hidden=isViewer();
    if(isViewer())get('new').hidden=true;
    if(identity.role==='owner')manageInvites();
- }catch(e){get('gate-help').hidden=e.status!==401;get('gate-message').textContent=e.status===401?(token?'邀請連結已過期或停用，請向管理者索取新連結。':'請從管理者給你的邀請連結進入，不用建立帳號。'):'共用服務暫時無法使用，請稍候再試。';}
+ }catch(e){
+   get('gate-help').hidden=e.status!==401;
+   if(paste)paste.hidden=e.status!==401;
+   get('gate-message').textContent=e.status!==401?'共用服務暫時無法使用，請稍候再試。':
+      redeemed?'連結已確認，但這個瀏覽器沒有保留登入。請在 Safari 的一般分頁開啟後再貼一次。':
+      token?'邀請連結已過期或停用，請向管理者索取新連結。':'請從管理者給你的邀請連結進入，不用建立帳號。';
+ }finally{
+   enteringShared=false;
+ }
 }
 if(shared){
+ const paste=get('invite-paste'), address=get('invite-address');
+ paste?.addEventListener('submit',async e=>{
+   e.preventDefault();
+   if(enteringShared)return;
+   const token=inviteTokenFromPastedLink(address.value,location.origin);
+   if(!token){
+     get('gate-message').textContent='請複製完整的機台日誌管理或邀請連結，再貼到這裡。';
+     return;
+   }
+   const submit=paste.querySelector('button');
+   address.value='';
+   submit.disabled=true;
+   try{await enterShared(token);}finally{submit.disabled=false;}
+ });
  enterShared();
  // Reopening the original URL in an expired tab can be fragment-only navigation.
  window.addEventListener('hashchange',()=>{

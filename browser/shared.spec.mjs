@@ -107,3 +107,28 @@ test('owner resumes at the plain root from another site in the same browser; new
    await f.close();
  }
 });
+
+test('phone can paste the original owner link when the launcher lost the fragment',async({browser})=>{
+ const f=await setupShared();
+ const owner=await browser.newContext({viewport:{width:390,height:844},isMobile:true,hasTouch:true});
+ try{
+  const page=await owner.newPage(), outgoing=[];
+  page.on('request',r=>{if(r.method()==='POST'&&new URL(r.url()).pathname==='/api/shared/redeem')outgoing.push(r.url());});
+  await page.goto(f.origin+'/');
+  const address=page.getByLabel('管理或邀請連結');
+  await expect(address).toBeVisible();
+  await address.fill('https://unrelated.example/#invite='+f.owner.token);
+  await page.getByRole('button',{name:'使用連結進入'}).click();
+  await expect(page.getByText('請複製完整的機台日誌管理或邀請連結，再貼到這裡。')).toBeVisible();
+  expect(outgoing).toEqual([]);
+  await address.fill(f.origin+'/#invite='+f.owner.token);
+  await page.getByRole('button',{name:'使用連結進入'}).click();
+  await expect(page.getByText('管理邀請連結',{exact:true})).toBeVisible();
+  await expect(address).toHaveValue('');
+  expect(outgoing.length).toBe(1);
+  expect(outgoing.every(url=>!url.includes(f.owner.token))).toBe(true);
+  expect(page.url()).toBe(f.origin+'/');
+  await page.reload();
+  await expect(page.getByText('管理邀請連結',{exact:true})).toBeVisible();
+ }finally{await owner.close();await f.close();}
+});

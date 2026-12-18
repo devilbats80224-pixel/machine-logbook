@@ -72,3 +72,13 @@ export const seed = [
   {...record({model:'示範 5500',machine:'DEMO-A01',chamber:'A',type:'保養',part:'DEMO-FLT-01',action:'完成例行檢查並更換示意用濾芯。'},'example-2','2026-12-17T03:00:00.000Z','示範・白班'),status:'已復機',updates:[{at:'2026-12-17T04:15:00.000Z',actor:'示範・接班',status:'已復機',note:'驗證結果正常，已交還。'}]},
   {...record({model:'示範 2300',machine:'DEMO-B01',chamber:'共用',type:'異常',part:'',action:'發現外側積水，已記錄位置並通知接班。'},'example-3','2026-12-16T13:21:00.000Z','示範・晚班'),status:'未排除',updates:[{at:'2026-12-16T14:00:00.000Z',actor:'示範・晚班',status:'未排除',note:'等後續確認來源。'}]}
 ];
+
+export function inviteTokenFromPastedLink(value, origin) {
+  if(typeof value!=='string'||value.length>1024)return null;
+  try{
+    const url=new URL(value.trim());
+    if(url.origin!==origin||url.pathname!=='/'||url.search||url.username||url.password)return null;
+    const match=/^#invite=([A-Za-z0-9_-]{43})$/u.exec(url.hash);
+    return match?.[1]??null;
+  }catch{return null;}
+}
