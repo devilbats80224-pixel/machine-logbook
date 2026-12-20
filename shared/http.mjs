@@ -27,12 +27,14 @@ async function parse(req){
  if(!body||typeof body!=='object'||Array.isArray(body)||Buffer.byteLength(JSON.stringify(body))>65536)throw publicError(400,'表單格式或長度不正確');
  return body;
 }
-export function buildHandler({store,origin,recordReadPilot=false,recordEpochPilot=false,recordHistoryPilot=false,recordFacetPagingPilot=false}){
+export function buildHandler({store,origin,recordReadPilot=false,recordEpochPilot=false,recordHistoryPilot=false,recordFacetPagingPilot=false,recordPresentationPilot=false}){
  if(!origin)throw Error('未設定 LOGBOOK_ORIGIN');
  const allowed=new URL(origin).origin;
  const boundedReads=recordReadPilot===true;
  const lazyHistory=boundedReads&&recordEpochPilot===true&&recordHistoryPilot===true;
  const pagedFacets=boundedReads&&recordEpochPilot===true&&recordFacetPagingPilot===true;
+ const presentation=recordPresentationPilot===true;
+ const recordViewsReady=lazyHistory&&pagedFacets;
  if(allowed!==origin||(!origin.startsWith('https://')&&!/^http:\/\/(127\.0\.0\.1|localhost):\d+$/.test(origin)))throw Error('LOGBOOK_ORIGIN 必須是 HTTPS 正式網址');
  return async(req,res)=>{
    try{
@@ -62,13 +64,20 @@ export function buildHandler({store,origin,recordReadPilot=false,recordEpochPilo
      }
      const actor=await store.identity(session);
      if(!actor)throw publicError(401,'請用有效的邀請連結開啟');
+     if(req.method==='GET'&&route==='record-view'){
+       if(presentation&&!recordViewsReady)throw publicError(503,'分頁清單尚未準備好');
+       response(res,200,{contract:1,mode:presentation?'paged':'legacy'});return;
+     }
      if(req.method==='GET'&&route==='session'){response(res,200,{role:actor.role,label:actor.label});return;}
      if(pagedFacets&&req.method==='POST'&&route==='record-facets'){response(res,200,await store.pagedFacets(session,await parse(req)));return;}
      if(req.method==='POST'&&route==='logout'){await store.logout(session);setCookie(res,'',0);response(res,204,null);return;}
      if(recordEpochPilot===true&&req.method==='POST'&&route==='record-summaries'){
        response(res,200,await store.epochSummaries(session,await parse(req)));return;
      }
-     if(req.method==='GET'&&route==='records'){response(res,200,await store.list());return;}
+     if(req.method==='GET'&&route==='records'){
+       if(presentation)throw publicError(recordViewsReady?409:503,'請使用分頁清單');
+       response(res,200,await store.list());return;
+     }
      const rec=route.match(recRx), inv=route.match(inviteRx);
      if(req.method==='POST'&&(route==='records'||rec)){
        if(!['owner','editor'].includes(actor.role)||rec?.[2]==='restore'&&actor.role!=='owner')throw publicError(403,'這條連結沒有此操作權限');

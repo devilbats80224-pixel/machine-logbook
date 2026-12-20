@@ -82,3 +82,15 @@ export function inviteTokenFromPastedLink(value, origin) {
     return match?.[1]??null;
   }catch{return null;}
 }
+
+// Negotiate before requesting protected records; unavailable is not disabled.
+// The caller must supply an actual paged presenter before using this bridge.
+export async function openSharedRecordView({request,openPaged}){
+ const view=await request('/api/record-view');
+ if(!view||Array.isArray(view)||view.contract!==1||
+  !['legacy','paged'].includes(view.mode)||Object.keys(view).length!==2)
+  throw Error('無法確認共用清單版本');
+ if(view.mode==='legacy')return request('/api/records');
+ if(typeof openPaged!=='function')throw Error('分頁清單尚未準備好');
+ return openPaged();
+}
