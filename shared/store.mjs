@@ -1,3 +1,7 @@
+import {listRecordSummaries} from './record-summaries.mjs';
+import {protectedRecordRead} from './protected-record-read.mjs';
+import {protectedRecordHistory} from './protected-record-history.mjs';
+import {pagedRecordFacets} from './paged-record-facets.mjs';
 import {createHash,randomBytes,randomUUID,X509Certificate} from 'node:crypto';
 import {readFileSync} from 'node:fs';
 import pg from 'pg';
@@ -38,6 +42,18 @@ export async function migrate(pool,schema='machine_logbook'){
    await client.query('COMMIT');
  }catch(e){await client.query('ROLLBACK');throw e;}finally{client.release();}
 }
+// Deliberately restricted to disposable fixture schemas until the production
+// runtime role grants and migration/rollback are separately reviewed.
+export async function migrateRecordEpochPilot(pool,schema){
+ if(!/^test_[a-f0-9]{32}$/.test(schema??''))throw Error('只能遷移暫存測試 schema');
+ const c=await pool.connect();
+ try{
+  await c.query('BEGIN');
+  await c.query('SET LOCAL search_path TO '+schema+',pg_catalog');
+  await c.query(readFileSync(new URL('./record-epoch.sql',import.meta.url),'utf8').replaceAll('@SCHEMA@',schema));
+  await c.query('COMMIT');
+ }catch(e){await c.query('ROLLBACK');throw e;}finally{c.release();}
+}
 function label(v){
  if(typeof v!=='string'||!v.trim()||v.trim().length>80)throw publicError(400,'邀請名稱必填，最多 80 字');
  return v.trim();
@@ -45,7 +61,7 @@ function label(v){
 const status=(e)=>{if(e.status)throw e;throw publicError(400,'請檢查紀錄欄位');};
 export function createStore(pool,schema='machine_logbook'){
  const namespace=schemaName(schema);
- const sql=q=>q.replace(/\blogbook_(invites|sessions|records)\b/g,v=>namespace+'.'+v);
+ const sql=q=>q.replace(/\blogbook_(invites|sessions|records|record_epoch|record_page_stamp)\b/g,v=>namespace+'.'+v);
  const query=(q,args)=>pool.query(sql(q),args);
  async function addInvite({label:name,role,days},allowOwner=false){
    const unlimited=days==='unlimited'&&!allowOwner&&['viewer','editor'].includes(role);
@@ -80,6 +96,14 @@ export function createStore(pool,schema='machine_logbook'){
    async revoke(id){
      return (await query('UPDATE logbook_invites SET revoked_at=now() WHERE id=$1 AND revoked_at IS NULL AND role<>$2 RETURNING id',[id,'owner'])).rowCount===1;
    },
+   async summaries(input){return listRecordSummaries(query,input);},
+   async epochSummaries(session,input){
+     if(!validToken(session))throw publicError(401,'請用有效的邀請連結開啟');
+     return listRecordSummaries(query,input,{sessionHash:hash(session),collectionScope:namespace});
+   },
+   async protectedRead(session,input){return protectedRecordRead(query,validToken(session)?hash(session):null,input);},
+   async protectedHistory(session,input){return protectedRecordHistory(query,validToken(session)?hash(session):null,namespace,input);},
+   async pagedFacets(session,input){return pagedRecordFacets(query,validToken(session)?hash(session):null,namespace,input);},
    async list(){
      return (await query('SELECT doc FROM logbook_records ORDER BY created_at DESC')).rows.map(r=>r.doc);
    },

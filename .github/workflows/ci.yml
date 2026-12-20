@@ -41,7 +41,7 @@ jobs:
       - name: Verify shared API with real PostgreSQL
         run: |
           set -o pipefail
-          node --test test/shared.integration.mjs test/role.integration.mjs 2>&1 | tee shared.log
+          { node --test test/shared.integration.mjs test/role.integration.mjs test/summary-ui-contract.integration.mjs && node --test test/qualified-epoch.integration.mjs; } 2>&1 | tee shared.log
         shell: bash
       - name: Install Chromium
         run: npx playwright install --with-deps chromium
@@ -62,3 +62,50 @@ jobs:
         with:
           name: machine-logbook-demo
           path: dist/index.html
+  regression-pg17:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      LOGBOOK_TEST_DATABASE_URL: postgres://logbook_ci:synthetic-ci-only@127.0.0.1:5432/logbook_ci
+    services:
+      postgres:
+        image: postgres:17.12-alpine
+        env:
+          POSTGRES_USER: logbook_ci
+          POSTGRES_PASSWORD: synthetic-ci-only
+          POSTGRES_DB: logbook_ci
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U logbook_ci -d logbook_ci"
+          --health-interval 5s
+          --health-timeout 4s
+          --health-retries 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - name: Install pinned test dependencies and compile normal shared package
+        run: npm ci && npm run build:shared
+      - name: Verify PG17.12 and packaged protected reads/writes
+        shell: bash
+        run: |
+          set -o pipefail
+          node --input-type=module -e "import pg from 'pg'; const p=new pg.Pool({connectionString:process.env.LOGBOOK_TEST_DATABASE_URL}); try { const x=await p.query('SHOW server_version_num'); if(x.rows[0].server_version_num!=='170012') throw Error('Expected PostgreSQL 17.12'); } finally { await p.end(); }"
+          { node --test test/shared.integration.mjs test/role.integration.mjs test/summary-ui-contract.integration.mjs && node --test test/qualified-epoch.integration.mjs; } 2>&1 | tee pg17.log
+      - name: Install Chromium
+        run: npx playwright install --with-deps chromium
+      - name: Verify normal paged editor in mobile-sized browser on PG17
+        shell: bash
+        run: |
+          set -o pipefail
+          npx playwright test browser/normal-paged-editor.spec.mjs --reporter=line 2>&1 | tee pg17-ui.log
+      - name: Summarize first evidenced PG17 failure
+        if: failure()
+        run: |
+          echo '### PostgreSQL 17.12 synthetic package failure' >> "$GITHUB_STEP_SUMMARY"
+          echo 'Expected: exact PG17.12 boot, protected reads and editor mutation readback on the normal package.' >> "$GITHUB_STEP_SUMMARY"
+          for log in pg17.log pg17-ui.log; do
+            if [ -s "$log" ]; then tail -n 65 "$log" >> "$GITHUB_STEP_SUMMARY"; fi
+          done

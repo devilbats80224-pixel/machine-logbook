@@ -25,3 +25,103 @@
 部署時先套用可重複執行的向前相容資料庫變更。若回退到舊版程式，
 有限期連結和紀錄仍能使用；新版不限期連結會暫時被舊版拒絕。
 回退程式時不要移除可空欄位或把既有不限期連結改成其他期限。
+
+### 分頁清單介面（僅限明確啟用的測試）
+
+`POST /api/shared/record-summaries` 是唯讀查詢，沿用共用版的登入、同源檢查與
+`private, no-store`；條件放在 JSON，不放在網址。可送 `q`、`model`、`machine`、
+`chamber`、`type`、`shift`、`status`、`dateFrom`／`dateTo`
+（台北時間，含起迄日）、`archive`（預設否）、`pageSize`（預設 30，最多 50）
+及上一次的 `cursor`。分類欄位使用原有選項的值；關鍵字沿用全庫查詢，包括交接內容與同義詞。
+回應只含 `items` 摘要與 `nextCursor`，不包含動作、料號、交接或修訂的內文。
+有 `nextCursor` 就可使用同一組條件繼續，**即使本次沒有命中**；只有
+`nextCursor: null` 才表示掃完，沒有檔期或保存筆數上限。跨次查詢不是固定快照。
+
+舊清單、表單、邀請與寫入不變；正式入口不會啟用分頁測試。沒有啟用 epoch 測試時，摘要路由不對已登入使用者提供內容（404），也不開放舊式分頁。
+
+### Bounded record-read fixtures (not activated)
+
+The staged server handler has an explicit, default-off fixture flag for a
+protected single-record GET and a distinct model, Tool ID, and Chamber facet
+GET. Each request evaluates the invitation/session and its selected data in
+the same PostgreSQL statement. Active versus archived is explicit; the facet
+options intentionally do not narrow to a date, keyword, or already selected
+Chamber. Responses never substitute a full-record list for facets. Facet scopes
+larger than the bounded result limit fail without returning a partial list.
+
+The separately opt-in summary cursor now has a disposable PostgreSQL contract.
+`shared/record-epoch.sql` is not in the normal migration path; its caller
+also rejects non-test schema names. The trigger changes one schema-local epoch
+within each successful data-changing statement, so rolled-back/uncommitted
+changes are invisible. A versioned summary read validates authorization,
+collection fingerprint and candidate rows in one statement. The cursor binds
+the same query/collection fingerprint; stale continuation returns 409
+`SUMMARY_RESTART_REQUIRED` with no rows. A legacy cursor or changed filter is
+invalid in this pilot mode. The new summary route is unavailable by default; the existing full list remains unchanged.
+
+The detail and facet requests independently authorize their own snapshots.
+They do not claim a common collection epoch across separate requests. No
+runtime role grants or production database migration have been added. The
+shared web client, deployment entry point, and existing mutation/history
+routes still do not enable these pilots.
+
+The restricted-service fixture demonstrates ordinary writes without direct
+epoch access. The bound trigger and stamp reader have fixed system-only
+search paths and static schema-local targets; the trigger refuses an unexpected
+schema/table/OID/event and has no public executable permission. The service
+role may receive narrowly reviewed EXECUTE on the stamp reader only, not
+SELECT/UPDATE on the raw counter table. Synthetic NOLOGIN function owners
+were each granted only the needed counter columns, with no record, invite
+or session rights. Before any real activation, independently review the
+dedicated function owners, explicit reader grant and schema/environment
+rollback. The test installer grants no production permissions or ownership.
+
+### Lazy read of revisions and handoffs (isolated pilot)
+
+The additional history pilot needs the explicitly enabled read and epoch
+pilots too. The opted-in detail response contains the current entry header,
+actions and parts, the edit revision count, handoff count, and two opaque
+history cursors. It never embeds revision or handoff bodies. A cursor is
+bound to the exact record, active/archived scope, history type, and current
+collection snapshot, and is never an authorization token. After a write a
+stale link returns the same 409 restart signal as the summary pilot.
+
+History is read in reverse append order by exact one-based ordinal, even when
+timestamps are the same. The database indexes at most 20 entries of the
+chosen array and only returns complete entries within a bounded byte window.
+An oversized single legacy event is held rather than truncated or skipped.
+Each response independently rechecks the session/invite within the same
+statement. The ordinary client/detail/list and production migration or grants
+are not changed.
+
+### Optional large facet paging (isolated pilot)
+
+With explicit bounded-read, epoch, and facet-paging flags enabled, a guarded
+POST to the facet route can use either global `entry` Chamber suggestions or
+`filter` options for model, Tool ID or Chamber. Entry uses both active and
+archived records plus the existing default Chambers; filter options accept
+an explicit active/archived scope and optional exact case-sensitive prefix.
+Duplicates are exact, so differing stored case or spellings remain separately
+selectable. Taipei dates and general keywords continue to filter records,
+never the choices themselves. The query returns at most 40 option values,
+using the collection authorization/version snapshot and a scoped opaque
+continuation; changes yield the existing restart signal. Old GET/default
+behavior, official frontend and deployment configuration remain unchanged.
+
+The required CI job also exercises the nonbundled phone-sized browser fixture
+against disposable PostgreSQL using the same protected handler. No test enables
+the pilot in an official browser or production migration.
+
+### Protected record paging (operator release gate)
+The ordinary deployed logger remains in legacy presentation when
+`LOGBOOK_PAGED_READS` is unset. The only enabling value is
+`qualified-epoch-v1`. It gates paging, scoped detail/history/facets and the
+bounded editing path together. With the setting present, unknown or drifted
+epoch authorization fails closed; do not turn error responses into a full-list
+fallback. The Vercel handler does not run database migrations.
+Before any activation, independently verify exact required CI on the release
+SHA (including synthetic PostgreSQL 17.12), then attest the audited protected
+runtime identity and the qualified additive `migrations/record-epoch.sql`.
+Rollback by unsetting the activation and restoring the verified default
+package if needed. Leave additive schema installed during application rollback;
+never revert records, invitation grants or sessions.
