@@ -111,3 +111,17 @@ behavior, official frontend and deployment configuration remain unchanged.
 The required CI job also exercises the nonbundled phone-sized browser fixture
 against disposable PostgreSQL using the same protected handler. No test enables
 the pilot in an official browser or production migration.
+
+### Protected record paging (operator release gate)
+The ordinary deployed logger remains in legacy presentation when
+`LOGBOOK_PAGED_READS` is unset. The only enabling value is
+`qualified-epoch-v1`. It gates paging, scoped detail/history/facets and the
+bounded editing path together. With the setting present, unknown or drifted
+epoch authorization fails closed; do not turn error responses into a full-list
+fallback. The Vercel handler does not run database migrations.
+Before any activation, independently verify exact required CI on the release
+SHA (including synthetic PostgreSQL 17.12), then attest the audited protected
+runtime identity and the qualified additive `migrations/record-epoch.sql`.
+Rollback by unsetting the activation and restoring the verified default
+package if needed. Leave additive schema installed during application rollback;
+never revert records, invitation grants or sessions.
