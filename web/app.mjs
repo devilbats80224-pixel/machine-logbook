@@ -1,8 +1,9 @@
-import {models,chambers,types,shifts,statuses,taipeiInput,search,record,followup,canonical,change,applyChange,seed,inviteTokenFromPastedLink} from './core.mjs';
+import {models,chambers,types,shifts,statuses,taipeiInput,search,record,followup,canonical,change,applyChange,seed,inviteTokenFromPastedLink,openSharedRecordView} from './core.mjs';
 const el=(tag,text)=>{const node=document.createElement(tag);if(text!==undefined)node.textContent=text;return node;};
 const get=id=>document.getElementById(id);
 const shared=!!document.querySelector('meta[name="logbook-mode"][content="shared"]');
-let identity=null;
+let identity=null, pagedViewer=null;
+const presentationFixture=shared&&!!document.querySelector('meta[name="logbook-viewer-presentation"][content="fixture-only"]');
 const isViewer=()=>shared&&identity?.role==='viewer';
 const newChamberOption='@logbook:add-chamber';
 const facets={chamber:['Chamber',chambers],type:['事件類型',types],shift:['班別',shifts],status:['狀態',statuses]};
@@ -112,11 +113,12 @@ function sync(){
  try{localStorage.setItem(key,JSON.stringify(rows));}
  catch{toast('這個瀏覽器無法保存；本頁關閉後會遺失。');}
 }
-async function req(path,body){
- const r=await fetch(shared?path.replace(/^\/api\//,'/api/shared/'):path,body?{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body),signal:AbortSignal.timeout(4500)}:{cache:'no-store',signal:AbortSignal.timeout(4500)});
+async function req(path,body,{signal}={}){
+ const deadline=AbortSignal.timeout(4500), requestSignal=signal?AbortSignal.any([signal,deadline]):deadline;
+ const r=await fetch(shared?path.replace(/^\/api\//,'/api/shared/'):path,body?{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body),signal:requestSignal}:{cache:'no-store',signal:requestSignal});
  if(r.status===204)return null;
  if(!r.headers.get('content-type')?.includes('application/json'))throw new Error('無共用服務');
- const j=await r.json(); if(!r.ok)throw Object.assign(new Error(j.error||'儲存失敗'),{status:r.status});return j;
+ const j=await r.json(); if(!r.ok)throw Object.assign(new Error(j.error||'儲存失敗'),{status:r.status,code:j.code});return j;
 }
 let readbackNeeded=false, recordWriteActive=false, listReadActive=false;
 let unknownWrite=false, unknownListRefreshed=false;
@@ -132,7 +134,20 @@ function recordReadbackMessage(message){
  for(const control of get('list').querySelectorAll('[data-record-write]'))control.disabled=readbackNeeded;
 }
 async function reload(){
- rows=(await req('/api/records')).map(canonical);
+ if(pagedViewer)return pagedViewer.restart();
+ if(presentationFixture){
+   const picked=await openSharedRecordView({request:req,openPaged:async()=>{
+     if(!isViewer())throw Error('這個分頁試用只開放唯讀');
+     const {mountPagedViewer}=await import('./pilot/paged-viewer.mjs');
+     pagedViewer=mountPagedViewer({get,req,readFilters:()=>{
+       const fields=Object.fromEntries(Object.entries(filters).map(([key,node])=>[key,node.value.trim()]));
+       return {...fields,model,q:get('keywords').value,...dateFilter(),archive:showArchived};
+     },modelChoices:models,setModel:value=>{model=value;render();}});
+     await pagedViewer.ready;return null;
+   }});
+   if(pagedViewer)return;
+   rows=picked.map(canonical);
+ }else rows=(await req('/api/records')).map(canonical);
  // A fresh list may be filtered, or an identical note may belong to another write.
  // Without an acknowledgement we cannot infer the result from matching text.
  if(unknownWrite)unknownListRefreshed=true;
@@ -205,6 +220,14 @@ function refreshChambers(){
  showChamberName();
 }
 function render(){
+ if(pagedViewer){
+   get('archived').textContent=showArchived?'回到一般紀錄':'已刪除';
+   get('archived').setAttribute('aria-pressed',String(showArchived));
+   get('pending').setAttribute('aria-pressed',String(filters.status.value==='待驗證'));
+   const {dateFrom,dateTo}=dateFilter();
+   get('date-hint').hidden=!(dateFrom&&dateTo&&dateFrom>dateTo);
+   return pagedViewer.refreshFilters();
+ }
  refreshChambers();
  const f={q:get('keywords').value,model,archived:showArchived,...dateFilter(),...Object.fromEntries(Object.entries(filters).map(([k,n])=>[k,n.value.trim()]))};
  f.machine=rows.find(r=>r.machine.toLowerCase()===f.machine.toLowerCase())?.machine??f.machine;
