@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {setupShared} from './shared-fixture.mjs';
 import {createLogbookContract} from '../prototype/summary-contract.mjs';
+import {bindEditorSubmission} from '../prototype/bound-editor.mjs';
 
 const complete={protectedSummaries:true,collectionEpoch:true,protectedDetail:true,
  protectedHistory:true,pagedFacets:true,sameOriginRecordWrites:true,draftReconciliation:true};
@@ -71,9 +72,9 @@ test('checked transport reaches exact staged protected panes, stale cursor and w
   assert.equal(ui.discardAfterReview({confirmed:true}),true);
   assert.equal(writes.length,1);
   await ui.openRecord(top.id,'edit');
-  ui.setDraft('edit',{model:top.model,machine:top.machine,chamber:top.chamber,type:top.type,shift:top.shift,
-    actions:['合成修正'],parts:top.parts,eventAt:'2027-01-01T00:00',expectedRevision:99});
-  assert.equal(await ui.saveDraft(top.id,'edit'),true);
+  const submit=bindEditorSubmission(ui,detail.at(-1));
+  assert.equal(await submit({model:top.model,machine:top.machine,chamber:top.chamber,type:top.type,shift:top.shift,
+    actions:['合成修正'],parts:top.parts,eventAt:'2027-01-01T00:00',expectedRevision:99}),true);
   assert.equal(writes.length,2);
   await ui.restart();
   await ui.openRecord(top.id,'read');

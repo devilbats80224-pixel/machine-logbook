@@ -126,3 +126,26 @@ test('exact contract mounts existing prototype view through explicit data inject
  assert.deepEqual(seen,[['/api/shared/record-summaries','人手輸入'],['/api/shared/record-summaries','人手輸入']]);
  assert.equal(root.children.length,1);
 });
+
+test('a detached edit form cannot change the currently open different record or newer revision',async()=>{
+ const {bindEditorSubmission}=await import('../prototype/bound-editor.mjs');
+ const other='a1000000-0000-4000-8000-000000000002';
+ const writes=[];let form,rev=2;
+ const p=createLogbookContract({capabilities,role:'editor',render:()=>{},showRecord:x=>{form=x;},
+ async request(path,{method,body}){
+  if(path.endsWith('record-summaries'))return {items:[row,{...row,id:other}],nextCursor:null};
+  const selected=path.includes(other)?other:id;
+  if(method==='GET')return {...header,id:selected,expectedRevision:rev};
+  writes.push({selected,body});return {};
+ }});
+ await p.setFilters({});
+ await p.openRecord(id,'edit');const old=bindEditorSubmission(p,form);
+ await p.openRecord(other,'edit');const second=bindEditorSubmission(p,form);
+ assert.equal(await old({actions:['cannot switch records']}),false);
+ assert.equal(p.getDraft(other,'edit'),null);
+ assert.equal(await second({actions:['edit second only'],expectedRevision:999}),true);
+ assert.deepEqual(writes,[{selected:other,body:{actions:['edit second only'],expectedRevision:2}}]);
+ await p.restart();rev=3;await p.openRecord(id,'edit');
+ assert.equal(await old({actions:['cannot use stale form']}),false);
+ assert.equal(p.getDraft(id,'edit'),null);assert.equal(writes.length,1);
+});

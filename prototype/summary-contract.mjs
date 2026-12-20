@@ -34,15 +34,15 @@ export function createLogbookContract({
  if(!required.every(k=>capabilities?.[k]===true)||!roles.includes(role)||typeof request!=='function')return {enabled:false};
  const call=(path,method='GET',body,signal)=>request(apiBase+path,{method,...(body===undefined?{}:{body}),signal});
  const drafts=new Map(),facetState=new Map();
- let detail=null, activeHistory=new Map(), locked=false, token=0, busy=false, pendingWrite=null;
+ let detail=null, detailKind=null, activeHistory=new Map(), locked=false, token=0, busy=false, pendingWrite=null;
  const writing=role==='owner'||role==='editor';
  function purge(){
-  locked=true;token++;detail=null;activeHistory.clear();facetState.clear();
+  locked=true;token++;detail=null;detailKind=null;activeHistory.clear();facetState.clear();
   showRecord(null);showHistory({phase:'locked',items:[]});showFacets({phase:'locked',items:[]});
  }
  const detailPath=(id,archived)=>'records/'+id+'?'+baseScope(archived);
  const trigger=(record,kind)=>{
-  token++;detail=record;activeHistory.clear();
+  token++;detail=record;detailKind=kind;activeHistory.clear();
   for(const lane of lanes)activeHistory.set(lane,{items:[],next:record.historyLinks[lane],phase:'ready'});
   showRecord({kind,record:cleanCopy(record),draft:getDraft(record.id,kind)});
  };
@@ -55,7 +55,7 @@ export function createLogbookContract({
    openDetail:r=>trigger(r,'read'),openEditor:r=>trigger(r,'edit'),openHandoff:r=>trigger(r,'handoff')
  });
  function clearDetail(){
-  token++;detail=null;activeHistory.clear();
+  token++;detail=null;detailKind=null;activeHistory.clear();
   showRecord(null);showHistory({phase:'idle',items:[]});
  }
  const setFilters=q=>{
@@ -117,8 +117,9 @@ export function createLogbookContract({
   if(locked)return null;
   const d=drafts.get(draftKey(id,kind));return d?cleanCopy(d.body):null;
  }
- function setDraft(kind,value){
+ function setDraft(kind,value,binding){
   if(!writing||locked||busy||!detail||detail.archived||!['edit','handoff'].includes(kind)||!value||typeof value!=='object'||Array.isArray(value))return false;
+  if(binding!==undefined&&(!binding||binding.id!==detail.id||binding.revision!==detail.expectedRevision||kind!==detailKind))return false;
   const key=draftKey(detail.id,kind),existing=drafts.get(key);
   const body=cleanCopy(value);
   // Never trust the summary or a form field's revision counter.
