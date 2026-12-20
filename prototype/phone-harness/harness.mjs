@@ -1,4 +1,6 @@
 import {mountContractSummaryView} from '/prototype/summary-contract.mjs';
+import {mountBoundEditReadback} from '/prototype/bound-editor.mjs';
+const editorReadbackFixture=!!document.querySelector('meta[name="logbook-paged-editor"][content="fixture-only"]');
 const get=id=>document.getElementById(id);
 const cap={protectedSummaries:true,collectionEpoch:true,protectedDetail:true,protectedHistory:true,
  pagedFacets:true,sameOriginRecordWrites:true,draftReconciliation:true};
@@ -11,7 +13,7 @@ async function request(path,{method='GET',body,signal}={}){
  return value;
 }
 const filter=get('filters'),editor=get('editor'),entry=get('entry'),draft=get('draft-input');
-let change,view,active,latest;
+let change,view,active,latest,interaction=0;
 const values=()=>Object.fromEntries(new FormData(filter));
 function actions(value){return value.split('、').map(x=>x.trim()).filter(Boolean);}
 function editBody(record,text){
@@ -26,6 +28,7 @@ function showRecord(value){
  get('read-handoffs').hidden=!record.historyLinks.handoff;
  detail.textContent=record.machine+'：'+record.actions.join('、');
  if(kind==='read')return;
+ interaction++;
  active={kind,record};latest=null;
  get('draft-label').textContent=kind==='handoff'?'交接草稿':'修改草稿';
  draft.value=kind==='handoff'?(value.draft?.note??''):(value.draft?.actions??record.actions).join('、');
@@ -39,6 +42,11 @@ function showWrite(v){
 }
 try{
  const {role}=await request('/api/shared/session');
+ if(editorReadbackFixture){
+  const descriptor=await request('/api/shared/record-view');
+  if(role!=='editor'||descriptor?.contract!==1||descriptor.mode!=='paged'||Object.keys(descriptor).length!==2)
+    throw Error('沒有開放編輯試用');
+ }
  get('session').textContent=role==='viewer'?'唯讀':'可編輯';
  entry.hidden=role==='viewer';
  view=mountContractSummaryView({root:get('records'),controls:{read:values,onChange:fn=>{change=fn;}},
@@ -55,7 +63,7 @@ try{
   }});
  await view.ready;
 }catch{get('session').textContent='沒有讀取權限';}
-filter.onsubmit=e=>{e.preventDefault();return change?.();};
+filter.onsubmit=e=>{e.preventDefault();interaction++;return change?.();};
 get('facet-load').onclick=()=>view?.readFacet({scope:'filter',facet:'chamber'});
 get('read-revisions').onclick=()=>view?.readHistory('revision');
 get('read-handoffs').onclick=()=>view?.readHistory('handoff');
@@ -72,7 +80,13 @@ editor.onsubmit=async e=>{
  e.preventDefault();if(!active)return;
  const {kind,record}=active;
  const value=kind==='handoff'?{status:'待驗證',note:draft.value}:editBody(record,draft.value);
- if(view.setDraft(kind,value))await view.saveDraft(record.id,kind);
+ if(editorReadbackFixture&&kind==='edit'){
+  const generation=interaction;
+  const submit=mountBoundEditReadback({view,selection:active,
+    stillCurrent:()=>generation===interaction,refreshCurrent:()=>change?.()});
+  const result=await submit?.(value);
+  if(result?.saved)get('write').textContent=result.reopened?'已儲存，已重新讀取同一筆紀錄':'已儲存，這筆紀錄目前未顯示';
+ }else if(view.setDraft(kind,value))await view.saveDraft(record.id,kind);
 };
 get('reconcile').onclick=async()=>{latest=await view.readBeforeRetry();};
 get('retry').onclick=()=>{

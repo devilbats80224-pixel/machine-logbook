@@ -6,8 +6,8 @@ import {createStore,migrate,migrateRecordEpochPilot} from '../../shared/store.mj
 import {buildHandler} from '../../shared/http.mjs';
 
 const allowed=new Map([['/','harness.html'],['/harness.mjs','harness.mjs'],
- ...['summary-ui','summary-view','summary-contract'].map(x=>['/prototype/'+x+'.mjs','../'+x+'.mjs'])]);
-export async function runFixture(){
+ ...['summary-ui','summary-view','summary-contract','bound-editor'].map(x=>['/prototype/'+x+'.mjs','../'+x+'.mjs'])]);
+export async function runFixture({editorReadbackFixture=false}={}){
  const url=new URL(process.env.LOGBOOK_TEST_DATABASE_URL??'');
  if(url.hostname!=='127.0.0.1'||url.pathname!=='/logbook_ci'||url.search)
   throw Error('Use the disposable loopback logbook_ci database only');
@@ -28,7 +28,9 @@ export async function runFixture(){
    if(path.startsWith('/api/shared/')){await handler(req,res);return;}
    const asset=allowed.get(path);
    if(req.method!=='GET'||!asset){res.writeHead(404).end();return;}
-   const body=await readFile(new URL(asset,import.meta.url));
+   const source=await readFile(new URL(asset,import.meta.url),'utf8');
+   const body=editorReadbackFixture&&path==='/'?source.replace('<title>',
+    '<meta name="logbook-paged-editor" content="fixture-only"><title>'):source;
    res.writeHead(200,{'Content-Type':asset.endsWith('.html')?'text/html; charset=utf-8':'text/javascript; charset=utf-8',
     'Cache-Control':'private, no-store','Referrer-Policy':'no-referrer',
     'Content-Security-Policy':"default-src 'none'; script-src 'self'; connect-src 'self'; form-action 'self'; frame-ancestors 'none'"});
@@ -37,7 +39,7 @@ export async function runFixture(){
   await new Promise((resolve,reject)=>{server.once('error',reject);server.listen(0,'127.0.0.1',resolve);});
   origin='http://127.0.0.1:'+server.address().port;
   handler=buildHandler({store:{...store,list(){fullListCalls++;throw Error('legacy route forbidden in pilot harness');}},
-   origin,recordReadPilot:true,recordEpochPilot:true,recordHistoryPilot:true,recordFacetPagingPilot:true});
+   origin,recordReadPilot:true,recordEpochPilot:true,recordHistoryPilot:true,recordFacetPagingPilot:true,recordPresentationPilot:editorReadbackFixture===true});
   return {origin,roles,pool,get fullListCalls(){return fullListCalls;},
    async close(){await new Promise(r=>server.close(r));await pool.end();await admin.query('DROP SCHEMA '+schema+' CASCADE');await admin.end();}};
  }catch(e){server?.close();await pool.end();await admin.query('DROP SCHEMA IF EXISTS '+schema+' CASCADE');await admin.end();throw e;}
