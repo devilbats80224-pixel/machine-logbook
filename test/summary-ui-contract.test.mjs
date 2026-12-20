@@ -149,3 +149,25 @@ test('a detached edit form cannot change the currently open different record or 
  assert.equal(await old({actions:['cannot use stale form']}),false);
  assert.equal(p.getDraft(id,'edit'),null);assert.equal(writes.length,1);
 });
+
+test('bound edit readback never retries or navigates an ambiguous write or a detached form',async()=>{
+ const {mountBoundEditReadback}=await import('../prototype/bound-editor.mjs');
+ const calls=[];let success=false,current=true;
+ const view={setDraft(k,_form,b){calls.push(['bind',k,b]);return true;},
+  async saveDraft(k){calls.push(['save',k]);return success;},
+  async openRecord(...a){calls.push(['open',...a]);return true;}};
+ const make=refreshCurrent=>mountBoundEditReadback({view,selection:{kind:'edit',record:header},refreshCurrent,stillCurrent:()=>current});
+ const submit=make(async()=>calls.push(['refresh']));
+ assert.deepEqual(await submit({}),{saved:false,reopened:false});
+ assert.deepEqual(calls.map(x=>x[0]),['bind','save']);
+ calls.length=0;current=false;
+ assert.deepEqual(await submit({}),{saved:false,reopened:false});assert.deepEqual(calls,[]);
+ current=true;success=true;
+ const cannotRefresh=make(async()=>{calls.push(['refresh']);throw Error('refresh unavailable');});
+ assert.deepEqual(await cannotRefresh({}),{saved:true,reopened:false});
+ assert.deepEqual(calls.map(x=>x[0]),['bind','save','refresh']);
+ calls.length=0;
+ assert.deepEqual(await submit({}),{saved:true,reopened:true});
+ assert.deepEqual(calls.map(x=>x[0]),['bind','save','refresh','open']);
+ assert.deepEqual(calls.at(-1),['open',id,'read']);
+});

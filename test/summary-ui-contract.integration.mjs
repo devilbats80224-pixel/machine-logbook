@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {setupShared} from './shared-fixture.mjs';
 import {createLogbookContract} from '../prototype/summary-contract.mjs';
-import {bindEditorSubmission} from '../prototype/bound-editor.mjs';
+import {mountBoundEditReadback} from '../prototype/bound-editor.mjs';
 
 const complete={protectedSummaries:true,collectionEpoch:true,protectedDetail:true,
  protectedHistory:true,pagedFacets:true,sameOriginRecordWrites:true,draftReconciliation:true};
@@ -28,12 +28,13 @@ test('checked transport reaches exact staged protected panes, stale cursor and w
     machine:'TEST-'+n,chamber:'C-'+n,eventAt:dec,actions:['確認抽氣速度偏慢'],updates:[],revisions:[],archived:n===34}));
   await f.pool.query("INSERT INTO logbook_records(id,created_at,doc) SELECT (j->>'id')::uuid,(j->>'created')::timestamptz,j FROM jsonb_array_elements($1::jsonb) j",[JSON.stringify(fixture)]);
   const views=[],detail=[],history=[],facets=[],writes=[];
-  let dropNextWrite=false;
+  const transport=[];let dropNextWrite=false;
   const ui=createLogbookContract({capabilities:complete,role:'editor',render:v=>views.push(v),
     showRecord:v=>detail.push(v),showHistory:v=>history.push(v),showFacets:v=>facets.push(v),
     async request(path,opts){
      assert.ok(path.startsWith('/api/shared/'));
      assert.notEqual(path,'/api/shared/records','bounded UI never downloads a legacy record list');
+     transport.push({path,...opts});
      const response=await raw(path,opts);
      assert.equal(response.headers.get('cache-control'),'private, no-store');
      const data=await response.json();
@@ -44,7 +45,8 @@ test('checked transport reaches exact staged protected panes, stale cursor and w
      }
      return data;
     }});
-  await ui.setFilters({q:'真空',dateFrom:'2026-12-31',dateTo:'2027-01-01',model:'SYN-A'});
+  const activeFilter={q:'真空',dateFrom:'2026-12-31',dateTo:'2027-01-01',model:'SYN-A'};
+  await ui.setFilters(activeFilter);
   assert.equal(views.at(-1).phase,'ready','protected bounded list must be available, not fall back to the legacy list');
   assert.equal(views.at(-1).groups[0].months[0].period,'2027-01');
   assert.equal(views.at(-1).loadedCount,30);assert.equal(views.at(-1).canLoadMore,true);
@@ -72,12 +74,14 @@ test('checked transport reaches exact staged protected panes, stale cursor and w
   assert.equal(ui.discardAfterReview({confirmed:true}),true);
   assert.equal(writes.length,1);
   await ui.openRecord(top.id,'edit');
-  const submit=bindEditorSubmission(ui,detail.at(-1));
-  assert.equal(await submit({model:top.model,machine:top.machine,chamber:top.chamber,type:top.type,shift:top.shift,
-    actions:['合成修正'],parts:top.parts,eventAt:'2027-01-01T00:00',expectedRevision:99}),true);
+  const submit=mountBoundEditReadback({view:ui,selection:detail.at(-1),refreshCurrent:()=>ui.setFilters(activeFilter)});
+  const boundary=transport.length;
+  assert.deepEqual(await submit({model:top.model,machine:top.machine,chamber:top.chamber,type:top.type,shift:top.shift,
+    actions:['合成修正'],parts:top.parts,eventAt:'2027-01-01T00:00',expectedRevision:99}),{saved:true,reopened:true});
   assert.equal(writes.length,2);
-  await ui.restart();
-  await ui.openRecord(top.id,'read');
+  assert.deepEqual(transport.slice(boundary).map(v=>v.path),['/api/shared/records/'+top.id+'/edit',
+   '/api/shared/record-summaries','/api/shared/records/'+top.id+'?archive=0']);
+  assert.deepEqual(transport[boundary+1].body,{...activeFilter,archive:false,pageSize:30});
   assert.equal(detail.at(-1).record.expectedRevision,2);
   assert.deepEqual(detail.at(-1).record.actions,['合成修正']);
   // A separate session commits an ordinary write across our current summary

@@ -10,3 +10,20 @@ export function bindEditorSubmission(view,selection){
   return view.saveDraft(identity.id,kind);
  };
 }
+
+// Narrow host bridge. Only a positively acknowledged write refreshes and
+// reopens. A lost/failed readback can never make the writer retry.
+export function mountBoundEditReadback({view,selection,refreshCurrent,stillCurrent=()=>true}){
+ if(selection?.kind!=='edit'||typeof refreshCurrent!=='function')return null;
+ const submit=bindEditorSubmission(view,selection);
+ if(!submit)return null;
+ const id=selection.record.id;
+ return async fields=>{
+  if(!stillCurrent()||!await submit(fields))return {saved:false,reopened:false};
+  try{
+   if(!stillCurrent())return {saved:true,reopened:false};
+   await refreshCurrent();
+   return {saved:true,reopened:stillCurrent()&&await view.openRecord(id,'read')===true};
+  }catch{return {saved:true,reopened:false};}
+ };
+}
