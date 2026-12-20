@@ -96,3 +96,43 @@ test('checked transport reaches exact staged protected panes, stale cursor and w
   assert.equal(views.at(-1).phase,'locked');assert.equal(detail.at(-1),null);
  }finally{await f.close();}
 });
+
+test('bounded native archive/restore operators use the exact authorized header through PostgreSQL',async()=>{
+ const {bindRecordLifecycle,readRecordLifecycleState}=await import('../web/bounded-record-lifecycle.mjs');
+ const f=await setupShared({recordReadPilot:true,recordEpochPilot:true,recordHistoryPilot:true,recordFacetPagingPilot:true,forbidFullList:true});
+ const calls=[];
+ async function request(cookie,path,{method='GET',body}={}){
+  assert.notEqual(path,'/api/shared/records',method==='GET'?'legacy full list forbidden':'use explicit create below');
+  calls.push([method,path]);
+  const r=await fetch(f.origin+path,{method,headers:{...(cookie?{Cookie:cookie}:{}),
+   ...(body?{Origin:f.origin,'Content-Type':'application/json'}:{})},...(body?{body:JSON.stringify(body)}:{})});
+  assert.equal(r.headers.get('cache-control'),'private, no-store');
+  if(r.status===204)return r.headers.get('set-cookie').split(';')[0];
+  if(!r.ok)throw Object.assign(Error('fixture HTTP'),{status:r.status});
+  return r.json();
+ }
+ try{
+  const ed=await request(null,'/api/shared/redeem',{method:'POST',body:{token:f.editor.token}});
+  const owner=await request(null,'/api/shared/redeem',{method:'POST',body:{token:f.owner.token}});
+  const created=await fetch(f.origin+'/api/shared/records',{method:'POST',headers:{Cookie:ed,Origin:f.origin,'Content-Type':'application/json'},
+   body:JSON.stringify({model:'SYN',machine:'LIFE',chamber:'Demo Chamber',type:'保養',shift:'夜班',actions:['synthetic'],parts:[],eventAt:'2026-12-31T23:55'})});
+  assert.equal(created.status,201);const {id}=await created.json();
+  const path='/api/shared/records/'+id;
+  const member=(...args)=>request(ed,...args),admin=(...args)=>request(owner,...args);
+  const original=await member(path+'?archive=0');
+  const conflict=bindRecordLifecycle({record:{...original,expectedRevision:4},role:'editor',isCurrent:()=>true,request:member});
+  assert.equal(await conflict({confirmed:true}),'conflict');
+  assert.equal(await conflict({confirmed:true}),'blocked');
+  const lost=bindRecordLifecycle({record:original,role:'editor',isCurrent:()=>true,request:async(...args)=>{await member(...args);throw Error('response lost');}});
+  assert.equal(await lost({confirmed:true}),'unknown');
+  assert.equal(await lost({confirmed:true}),'blocked');
+  assert.deepEqual(await readRecordLifecycleState({witness:original,request:member}),{id,archived:true,revision:1});
+  const archived=await admin(path+'?archive=1');
+  assert.equal(bindRecordLifecycle({record:archived,role:'editor',isCurrent:()=>true,request:member}),null);
+  const restore=bindRecordLifecycle({record:archived,role:'owner',isCurrent:()=>true,request:admin});
+  assert.equal(await restore({confirmed:true}),'saved');
+  assert.deepEqual(await readRecordLifecycleState({witness:archived,request:admin}),{id,archived:false,revision:2});
+  assert.deepEqual(calls.filter(([method])=>method==='POST').map(x=>x[1]),
+   ['/api/shared/redeem','/api/shared/redeem',path+'/archive',path+'/archive',path+'/restore']);
+ }finally{await f.close();}
+});

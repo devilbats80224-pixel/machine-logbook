@@ -1,7 +1,7 @@
 import {mkdirSync,readFileSync,writeFileSync,copyFileSync} from 'node:fs';
 const dst='dist/shared';
 mkdirSync(dst,{recursive:true});
-for(const asset of ['core.mjs','app.mjs','style.css','paged-viewer.mjs','summary-ui.mjs','summary-view.mjs','summary-contract.mjs'])
+for(const asset of ['core.mjs','app.mjs','style.css','paged-viewer.mjs','bounded-record-lifecycle.mjs','summary-ui.mjs','summary-view.mjs','summary-contract.mjs'])
  copyFileSync('web/'+asset,dst+'/'+asset);
 let html=readFileSync('web/index.html','utf8')
  .replace('<title>機台日誌</title>','<meta name="referrer" content="no-referrer"><meta name="robots" content="noindex,nofollow"><meta name="logbook-mode" content="shared"><title>機台日誌</title>')
