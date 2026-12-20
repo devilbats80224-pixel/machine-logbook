@@ -132,3 +132,38 @@ test('phone can paste the original owner link when the launcher lost the fragmen
   await expect(page.getByText('管理邀請連結',{exact:true})).toBeVisible();
  }finally{await owner.close();await f.close();}
 });
+
+test('stale bookmarked launch does not hide independently valid owner session',async({browser})=>{
+ const f=await setupShared();
+ const ownerContext=await browser.newContext();
+ const anonymous=await browser.newContext();
+ const expired='邀請連結已過期或停用，請向管理者索取新連結。';
+ try{
+   const owner=await ownerContext.newPage();
+   await owner.goto(f.origin+'/#invite='+f.owner.token);
+   await expect(owner.getByText('管理邀請連結',{exact:true})).toBeVisible();
+   await f.pool.query('UPDATE logbook_invites SET revoked_at=now() WHERE id=$1',[f.viewer.id]);
+   const stale=f.origin+'/#invite='+f.viewer.token;
+   const launcher=await ownerContext.newPage();
+   const outsider=await anonymous.newPage();
+   await launcher.goto(stale);
+   await outsider.goto(stale);
+   await expect(outsider.getByText(expired)).toBeVisible();
+   await expect(outsider.getByText('管理邀請連結',{exact:true})).toHaveCount(0);
+   await expect(launcher.getByText('管理邀請連結',{exact:true})).toBeVisible({timeout:2500});
+   await expect(launcher.getByText(expired)).toBeHidden();
+   expect(launcher.url()).toBe(f.origin+'/');
+   await launcher.reload();
+   await expect(launcher.getByText('管理邀請連結',{exact:true})).toBeVisible();
+   const serviceError=await ownerContext.newPage();
+   await serviceError.route('**/api/shared/redeem',route=>route.fulfill({status:503,json:{error:'暫時不可用'}}));
+   await serviceError.goto(stale);
+   await expect(serviceError.getByText('共用服務暫時無法使用，請稍候再試。')).toBeVisible();
+   await expect(serviceError.getByText('管理邀請連結',{exact:true})).toHaveCount(0);
+   await f.pool.query(`UPDATE logbook_sessions SET expires_at=now()-interval '1 second' WHERE invite_id=$1`,[f.owner.id]);
+   const expiredOwner=await ownerContext.newPage();
+   await expiredOwner.goto(stale);
+   await expect(expiredOwner.getByText(expired)).toBeVisible();
+   await expect(expiredOwner.getByText('管理邀請連結',{exact:true})).toHaveCount(0);
+ }finally{await Promise.all([ownerContext.close(),anonymous.close()]);await f.close();}
+});

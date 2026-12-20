@@ -316,7 +316,14 @@ async function enterShared(pastedToken=null){
  enteringShared=true;
  let redeemed=false;
  try{
-   if(token!==null){await req('/api/redeem',{token});redeemed=true;}
+   if(token!==null){
+     try{await req('/api/redeem',{token});redeemed=true;}
+     catch(error){
+       // A rejected old shortcut must not mask an independently valid session.
+       // Only the explicit unavailable-invite response may proceed to /session.
+       if(error.status!==401||error.message!=='邀請連結不存在、已停用或過期')throw error;
+     }
+   }
    identity=await req('/api/session');
    online=true;await reload();
    gate.hidden=true;main.hidden=false;
