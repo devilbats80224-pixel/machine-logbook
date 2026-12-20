@@ -3,7 +3,6 @@ const el=(tag,text)=>{const node=document.createElement(tag);if(text!==undefined
 const get=id=>document.getElementById(id);
 const shared=!!document.querySelector('meta[name="logbook-mode"][content="shared"]');
 let identity=null, pagedViewer=null;
-const presentationFixture=shared&&!!document.querySelector('meta[name="logbook-viewer-presentation"][content="fixture-only"]');
 const isViewer=()=>shared&&identity?.role==='viewer';
 const newChamberOption='@logbook:add-chamber';
 const facets={chamber:['Chamber',chambers],type:['事件類型',types],shift:['班別',shifts],status:['狀態',statuses]};
@@ -135,10 +134,9 @@ function recordReadbackMessage(message){
 }
 async function reload(){
  if(pagedViewer)return pagedViewer.restart();
- if(presentationFixture){
+ if(isViewer()){
    const picked=await openSharedRecordView({request:req,openPaged:async()=>{
-     if(!isViewer())throw Error('這個分頁試用只開放唯讀');
-     const {mountPagedViewer}=await import('./pilot/paged-viewer.mjs');
+     const {mountPagedViewer}=await import('./paged-viewer.mjs');
      pagedViewer=mountPagedViewer({get,req,readFilters:()=>{
        const fields=Object.fromEntries(Object.entries(filters).map(([key,node])=>[key,node.value.trim()]));
        return {...fields,model,q:get('keywords').value,...dateFilter(),archive:showArchived};

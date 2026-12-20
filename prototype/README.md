@@ -45,3 +45,14 @@ Pure tests: `node --test test/summary-ui*.test.mjs`. With the same disposable
 `npx playwright test browser/summary-pilot.spec.mjs --workers=1`.
 These tests use the guarded same-origin fixture, never the production cloud
 or real account. Browser emulation is not a physical iPhone test.
+
+## Existing shared build integration
+The shared build now ships the reusable read-only presenter from `web/`;
+the standalone demo and the ordinary editor/owner controls remain unchanged.
+An authenticated viewer uses the server's versioned presentation response.
+A paged response must not fall back to the legacy full-list route. The actual
+Vercel API entry remains disabled until an independent additive epoch migration
+and exact activation gate have been reviewed and accepted. The editor bound
+form remains a synthetic preview pending integration with native editing,
+handoff, archive/restore, and form reconciliation. Do not treat this build as
+an activated or deployed release.

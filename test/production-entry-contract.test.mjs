@@ -54,3 +54,26 @@ test('real HTTP handler reports default legacy only after authorization and deni
  assert.equal((await get(paged,'records'))[0],409);
  assert.equal(listCalls,1);
 });
+
+
+test('actual API factory keeps editor and owner legacy while it gives verified viewer only the bounded mode',async()=>{
+ const {createLogbookApi}=await import('../api/logbook.mjs');
+ let listCalls=0;
+ const store={identity:async s=>['viewer','editor','owner'].includes(s)?{role:s}:null,
+  list:async()=>{listCalls++;return [];},epochSummaries:async()=>({items:[],nextCursor:null})};
+ const api=createLogbookApi({store,origin:'http://127.0.0.1:8000',pagedViewers:true});
+ async function call(role,path){
+  const r={writeHead(code,headers){this.code=code;this.headers=headers;},
+    end(body){this.data=JSON.parse(body);}};
+  await api({url:'/api/logbook?route='+path,method:'GET',headers:{cookie:'__Host-logbook='+role}},r);
+  assert.equal(r.headers['Cache-Control'],'private, no-store');
+  return [r.code,r.data];
+ }
+ assert.deepEqual(await call('viewer','record-view'),[200,{contract:1,mode:'paged'}]);
+ assert.equal((await call('viewer','records'))[0],409);
+ for(const role of ['editor','owner']){
+  assert.deepEqual(await call(role,'record-view'),[200,{contract:1,mode:'legacy'}]);
+  assert.deepEqual(await call(role,'records'),[200,[]]);
+ }
+ assert.equal(listCalls,2);
+});

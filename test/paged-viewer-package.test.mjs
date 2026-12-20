@@ -5,18 +5,16 @@ import {execFileSync} from 'node:child_process';
 import {tmpdir} from 'node:os';
 import {pathToFileURL} from 'node:url';
 import {join} from 'node:path';
-test('default package has no fixture presenter; exact isolated package mounts a bounded viewer and preserves filters',async()=>{
+test('normal shared package mounts the bounded viewer and preserves filters without fixture assets',async()=>{
  const dir=await mkdtemp(join(tmpdir(),'logbook-viewer-package-'));
  try{
   for(const part of ['web','prototype','build-shared.mjs'])await cp(new URL('../'+part,import.meta.url),join(dir,part),{recursive:true});
   const build=args=>execFileSync(process.execPath,['build-shared.mjs',...args],{cwd:dir});
   build([]);
-  assert.deepEqual((await readdir(join(dir,'dist/shared'))).sort(),['app.mjs','core.mjs','index.html','style.css']);
-  assert.doesNotMatch(await readFile(join(dir,'dist/shared/index.html'),'utf8'),/logbook-viewer-presentation/u);
-  build(['--viewer-presentation-fixture']);
-  const stage=join(dir,'dist/viewer-presentation-fixture');
-  assert.match(await readFile(join(stage,'index.html'),'utf8'),/logbook-viewer-presentation.+fixture-only/u);
-  const {mountPagedViewer,viewerRequest}=await import(pathToFileURL(join(stage,'pilot/paged-viewer.mjs')));
+  const stage=join(dir,'dist/shared');
+  assert.deepEqual((await readdir(stage)).sort(),['app.mjs','core.mjs','index.html','paged-viewer.mjs','style.css','summary-contract.mjs','summary-ui.mjs','summary-view.mjs']);
+  assert.doesNotMatch(await readFile(join(stage,'index.html'),'utf8'),/logbook-viewer-presentation/u);
+  const {mountPagedViewer,viewerRequest}=await import(pathToFileURL(join(stage,'paged-viewer.mjs')));
   const doc={createElement(tag){return {tag,ownerDocument:doc,children:[],attrs:{},append(...items){this.children.push(...items);},
     replaceChildren(...items){this.children=items;},setAttribute(k,v){this.attrs[k]=v;},before(...n){this.preceding=n;},after(...n){this.following=n;}};}};
   const nodes=Object.fromEntries(['list','model-tabs','count','filters'].map(id=>[id,doc.createElement('div')]));

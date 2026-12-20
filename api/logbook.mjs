@@ -1,11 +1,19 @@
 import {createStore,poolFromEnv} from '../shared/store.mjs';
 import {buildHandler} from '../shared/http.mjs';
+// Separate deployment/migration review must supply a verified epoch before
+// selecting this policy. The deployed entry below does not enable it.
+export function createLogbookApi({store,origin,pagedViewers=false}){
+ const activated=pagedViewers===true;
+ return buildHandler({store,origin,recordReadPilot:activated,recordEpochPilot:activated,
+  recordHistoryPilot:activated,recordFacetPagingPilot:activated,recordPresentationPilot:activated,
+  recordPresentationRole:'viewer'});
+}
 let handler;
 export default async function(req,res){
  try{
    const origin=process.env.LOGBOOK_ORIGIN;
    if(!origin?.startsWith('https://'))throw Error('production origin missing');
-   handler??=buildHandler({store:createStore(poolFromEnv()),origin});
+   handler??=createLogbookApi({store:createStore(poolFromEnv()),origin});
    await handler(req,res);
  }catch{
    res.writeHead(503,{'Content-Type':'application/json; charset=utf-8','Cache-Control':'private, no-store','Referrer-Policy':'no-referrer'});

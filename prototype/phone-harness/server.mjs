@@ -6,7 +6,8 @@ import {createStore,migrate,migrateRecordEpochPilot} from '../../shared/store.mj
 import {buildHandler} from '../../shared/http.mjs';
 
 const allowed=new Map([['/','harness.html'],['/harness.mjs','harness.mjs'],
- ...['summary-ui','summary-view','summary-contract','bound-editor'].map(x=>['/prototype/'+x+'.mjs','../'+x+'.mjs'])]);
+ ...['summary-ui','summary-view','summary-contract','bound-editor'].map(x=>['/prototype/'+x+'.mjs','../'+x+'.mjs']),
+ ...['summary-ui','summary-view','summary-contract'].map(x=>['/web/'+x+'.mjs','../../web/'+x+'.mjs'])]);
 export async function runFixture({editorReadbackFixture=false}={}){
  const url=new URL(process.env.LOGBOOK_TEST_DATABASE_URL??'');
  if(url.hostname!=='127.0.0.1'||url.pathname!=='/logbook_ci'||url.search)

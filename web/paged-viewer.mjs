@@ -25,7 +25,7 @@ export function mountPagedViewer({get,req,readFilters,modelChoices,setModel,moun
   const b=make('button',model||'全部機型');b.type='button';b.className='chip';
   b.setAttribute('aria-pressed',String(active()===model));b.onclick=()=>setModel(model);return b;
  }));
- drawTabs(); count.textContent='分頁唯讀試用';
+ drawTabs(); count.textContent='唯讀紀錄';
  view=mount({root,controls:{read:readFilters,onChange:fn=>{change=fn;}},
   capabilities,role:'viewer',request:(path,options)=>viewerRequest(req,path,options),
   showRecord:value=>{
