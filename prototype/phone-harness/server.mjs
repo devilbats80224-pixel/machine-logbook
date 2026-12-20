@@ -31,7 +31,7 @@ export async function runFixture({editorReadbackFixture=false,normalPackage=fals
   server=createServer(async(req,res)=>{
    const path=new URL(req.url,origin).pathname;
    if(path.startsWith('/api/shared/')){await handler(req,res);return;}
-   const asset=allowed.get(path);
+   const asset=(normalPackage?sharedAssets:allowed).get(path);
    if(req.method!=='GET'||!asset){res.writeHead(404).end();return;}
    const source=await readFile(new URL(asset,import.meta.url),'utf8');
    const body=editorReadbackFixture&&path==='/'?source.replace('<title>',
