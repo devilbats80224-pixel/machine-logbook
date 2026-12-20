@@ -4,6 +4,7 @@
 <main class="wrap">
 <section class="hero"><p class="eyebrow">設備紀錄・交班快查</p><h1>這台機器，<br class="mobile">上次做了什麼？</h1><p>查換件、保養與復機結果；忙的時候先記一筆，交班再補。</p><a class="primary" href="#new" data-start>＋ 記一筆</a><a class="secondary" href="#history">查紀錄 ↓</a></section>
 <p id="notice" class="notice">只用假資料試填。這個預覽的新增紀錄只留在目前瀏覽器。</p>
+<p id="record-readback" role="status"></p><button id="resolve-record-write" class="quiet" type="button" hidden>我已核對，解除重送鎖定</button>
 <section id="new" class="panel" hidden><h2 id="entry-title">記一筆</h2><p class="muted">先記做了什麼。結果還不知道，交班的人可以接著補。</p><form id="entry"><div id="entry-fields" class="grid"></div>
 <fieldset><legend>動作</legend><div id="actions"></div><button class="quiet add-row" type="button" id="add-action">＋ 新增 Action</button></fieldset>
 <fieldset><legend>料號 <small>選填</small></legend><div id="parts"></div><button class="quiet add-row" type="button" id="add-part">＋ 新增料號</button></fieldset>
