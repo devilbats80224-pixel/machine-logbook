@@ -41,7 +41,7 @@ jobs:
       - name: Verify shared API with real PostgreSQL
         run: |
           set -o pipefail
-          node --test test/shared.integration.mjs test/role.integration.mjs 2>&1 | tee shared.log
+          node --test test/shared.integration.mjs test/role.integration.mjs test/summary-ui-contract.integration.mjs 2>&1 | tee shared.log
         shell: bash
       - name: Install Chromium
         run: npx playwright install --with-deps chromium

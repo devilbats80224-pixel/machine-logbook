@@ -1,0 +1,17 @@
+<!doctype html>
+<html lang="zh-Hant-TW"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>機台日誌合成試驗</title></head>
+<body><h1>機台日誌合成試驗</h1><p id="session" role="status"></p>
+<form id="filters"><label>全庫關鍵字<input name="q" autocomplete="off"></label>
+<label>起日<input type="date" name="dateFrom"></label><label>迄日<input type="date" name="dateTo"></label>
+<label>篩選 Chamber<select name="chamber"><option value="">全部</option></select></label>
+<button type="button" id="facet-load">讀取 Chamber 選項</button><button>套用篩選</button></form>
+<form id="entry" hidden><label>機型<input name="model" required></label><label>Tool ID<input name="machine" required></label>
+<label>事件時間<input type="datetime-local" name="eventAt" required></label><label>紀錄動作<input name="action" required></label><button>新增紀錄</button></form>
+<p id="entry-status" role="status"></p>
+<main id="records"></main>
+<section aria-label="選取紀錄"><p id="detail"></p>
+<button id="read-revisions" type="button" hidden>讀取修改紀錄</button><button id="read-handoffs" type="button" hidden>讀取交接紀錄</button>
+<p id="history" role="status"></p>
+<form id="editor" hidden><label id="draft-label" for="draft-input"></label><input id="draft-input" name="draft" required><button>儲存草稿</button></form>
+<button id="reconcile" hidden>重新讀取這筆</button><button id="retry" hidden>確認已核對，保留目前草稿</button><p id="write" role="status"></p>
+</section><script type="module" src="/harness.mjs"></script></body></html>

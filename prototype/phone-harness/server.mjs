@@ -1,0 +1,44 @@
+import {createServer} from 'node:http';
+import {randomUUID} from 'node:crypto';
+import {readFile} from 'node:fs/promises';
+import pg from 'pg';
+import {createStore,migrate,migrateRecordEpochPilot} from '../../shared/store.mjs';
+import {buildHandler} from '../../shared/http.mjs';
+
+const allowed=new Map([['/','harness.html'],['/harness.mjs','harness.mjs'],
+ ...['summary-ui','summary-view','summary-contract'].map(x=>['/prototype/'+x+'.mjs','../'+x+'.mjs'])]);
+export async function runFixture(){
+ const url=new URL(process.env.LOGBOOK_TEST_DATABASE_URL??'');
+ if(url.hostname!=='127.0.0.1'||url.pathname!=='/logbook_ci'||url.search)
+  throw Error('Use the disposable loopback logbook_ci database only');
+ const schema='test_'+randomUUID().replaceAll('-','');
+ const pool=new pg.Pool({connectionString:url.href,max:4,options:'-c search_path='+schema});
+ const admin=new pg.Pool({connectionString:url.href,max:1});
+ let server;
+ try{
+  await migrate(pool,schema);await migrateRecordEpochPilot(pool,schema);
+  const store=createStore(pool,schema), roles={
+   owner:await store.addInvite({role:'owner',days:1,label:'合成管理員'},true),
+   editor:await store.addInvite({role:'editor',days:1,label:'合成編輯者'}),
+   viewer:await store.addInvite({role:'viewer',days:1,label:'合成讀者'})
+  };
+  let handler,origin,fullListCalls=0;
+  server=createServer(async(req,res)=>{
+   const path=new URL(req.url,origin).pathname;
+   if(path.startsWith('/api/shared/')){await handler(req,res);return;}
+   const asset=allowed.get(path);
+   if(req.method!=='GET'||!asset){res.writeHead(404).end();return;}
+   const body=await readFile(new URL(asset,import.meta.url));
+   res.writeHead(200,{'Content-Type':asset.endsWith('.html')?'text/html; charset=utf-8':'text/javascript; charset=utf-8',
+    'Cache-Control':'private, no-store','Referrer-Policy':'no-referrer',
+    'Content-Security-Policy':"default-src 'none'; script-src 'self'; connect-src 'self'; form-action 'self'; frame-ancestors 'none'"});
+   res.end(body);
+  });
+  await new Promise((resolve,reject)=>{server.once('error',reject);server.listen(0,'127.0.0.1',resolve);});
+  origin='http://127.0.0.1:'+server.address().port;
+  handler=buildHandler({store:{...store,list(){fullListCalls++;throw Error('legacy route forbidden in pilot harness');}},
+   origin,recordReadPilot:true,recordEpochPilot:true,recordHistoryPilot:true,recordFacetPagingPilot:true});
+  return {origin,roles,pool,get fullListCalls(){return fullListCalls;},
+   async close(){await new Promise(r=>server.close(r));await pool.end();await admin.query('DROP SCHEMA '+schema+' CASCADE');await admin.end();}};
+ }catch(e){server?.close();await pool.end();await admin.query('DROP SCHEMA IF EXISTS '+schema+' CASCADE');await admin.end();throw e;}
+}
