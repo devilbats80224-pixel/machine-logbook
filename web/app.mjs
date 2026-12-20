@@ -118,7 +118,69 @@ async function req(path,body){
  if(!r.headers.get('content-type')?.includes('application/json'))throw new Error('無共用服務');
  const j=await r.json(); if(!r.ok)throw Object.assign(new Error(j.error||'儲存失敗'),{status:r.status});return j;
 }
-async function reload(){rows=(await req('/api/records')).map(canonical);render();}
+let readbackNeeded=false, recordWriteActive=false, listReadActive=false;
+let unknownWrite=false, unknownListRefreshed=false;
+const handoffDrafts=new Map(); // Tab-local, never sent again by refresh.
+const unknownBeforeRefresh='未收到儲存結果。請先重新讀取清單確認，再決定是否重送。';
+const unknownAfterRefresh='清單已更新，儲存結果仍未確認。請檢查紀錄，若有篩選可先清除。';
+function recordReadbackMessage(message){
+ readbackNeeded=!!message;
+ get('record-readback').textContent=message;
+ get('resolve-record-write').hidden=!(unknownWrite&&unknownListRefreshed);
+ get('save-entry').disabled=readbackNeeded;
+ // Only mutation controls are locked while the list is stale. Browsing remains available.
+ for(const control of get('list').querySelectorAll('[data-record-write]'))control.disabled=readbackNeeded;
+}
+async function reload(){
+ rows=(await req('/api/records')).map(canonical);
+ // A fresh list may be filtered, or an identical note may belong to another write.
+ // Without an acknowledgement we cannot infer the result from matching text.
+ if(unknownWrite)unknownListRefreshed=true;
+ recordReadbackMessage(unknownWrite?unknownAfterRefresh:'');
+ render();
+}
+get('resolve-record-write').onclick=()=>{
+ if(!unknownWrite||!unknownListRefreshed||recordWriteActive||listReadActive)return;
+ if(!window.confirm('清單更新不代表上次沒有儲存。你已核對、確定要解除鎖定嗎？解除後不會自動重送，草稿會保留。'))return;
+ unknownWrite=false;unknownListRefreshed=false;
+ recordReadbackMessage('');
+};
+function recordMutationBlocked(){
+ if(recordWriteActive||listReadActive||readbackNeeded){
+   toast(readbackNeeded?'請先重新讀取清單，不要重複送出。':'正在處理紀錄，請稍候。');
+   return true;
+ }
+ return false;
+}
+async function saveSharedRecord(path,data,confirmed,rememberDraft){
+ recordWriteActive=true;
+ try{
+   try{await req(path,data);}
+   catch(err){
+     if(!err.status||err.status>=500){
+       unknownWrite=true;unknownListRefreshed=false;
+       rememberDraft?.();
+       recordReadbackMessage(unknownBeforeRefresh);
+     }else toast(err.message);
+     return;
+   }
+   confirmed();
+   try{await reload();}
+   catch{recordReadbackMessage('已儲存，但清單更新失敗。請重新讀取，不必再送出。');}
+ }finally{recordWriteActive=false;}
+}
+function attachRecordListRefresh(){
+ if(get('refresh-records'))return;
+ const button=el('button','重新讀取');button.id='refresh-records';button.className='quiet';button.type='button';button.onclick=refreshRecordList;
+ get('notice').append(' ',button);
+}
+async function refreshRecordList(){
+ if(listReadActive||recordWriteActive)return;
+ listReadActive=true;
+ try{await reload();}
+ catch{toast('清單暫時無法讀取，請稍後再試。');}
+ finally{listReadActive=false;}
+}
 function format(v){return new Intl.DateTimeFormat('zh-TW',{year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',hourCycle:'h23',timeZone:'Asia/Taipei'}).format(new Date(v));}
 function dateFilter(){
  const mode=get('date-mode').value, range=mode==='range';
@@ -197,14 +259,19 @@ function eventCard(r){
      entries.forEach(value=>items.append(el('li',value)));art.append(el('strong',label),items);
    }
    const controls=el('div');controls.className='row-controls';
-   if(!r.archived&&!isViewer()){const edit=el('button','編輯');edit.type='button';edit.className='quiet';edit.onclick=()=>finishEditing(r);controls.append(edit);}
+   if(!r.archived&&!isViewer()){const edit=el('button','編輯');edit.type='button';edit.className='quiet';edit.dataset.recordWrite='';edit.disabled=readbackNeeded;edit.onclick=()=>finishEditing(r);controls.append(edit);}
    const archive=el('button',r.archived?'還原':'刪除');archive.type='button';archive.className='quiet';
+   archive.dataset.recordWrite='';archive.disabled=readbackNeeded;
    archive.onclick=async()=>{
+     if(online&&recordMutationBlocked())return;
      const kind=r.archived?'restore':'archive';
      if(kind==='archive'&&!window.confirm('將這筆移到「已刪除」？之後可以還原。'))return;
      archive.disabled=true;
-     try{await revise(r,kind,{});toast(kind==='archive'?'已移到「已刪除」':'已還原');}
-     catch(err){toast(err.message);}finally{archive.disabled=false;}
+     const done=()=>toast(kind==='archive'?'已移到「已刪除」':'已還原');
+     try{
+       if(online)await saveSharedRecord(recordPath(r,kind),{expectedRevision:r.revisions.length},done);
+       else{reviseLocal(r,kind,{});done();}
+     }catch(err){toast(err.message);}finally{archive.disabled=readbackNeeded;}
    };
    if(!isViewer()&&(!shared||!r.archived||identity?.role==='owner'))controls.append(archive);art.append(controls);
    if(r.revisions.length){
@@ -225,13 +292,23 @@ function eventCard(r){
    const form=el('form');const status=selection('status','結果',statuses);status.select.value=r.status;
    const submit=el('button','加到紀錄');submit.className='primary';
    form.append(status.wrapper,input('note','補充內容',600),submit);
+   const priorDraft=handoffDrafts.get(r.id);
+   if(priorDraft){
+     status.select.value=priorDraft.status;
+     form.elements.note.value=priorDraft.note;
+     details.open=true;
+   }
+   form.addEventListener('input',()=>{
+     if(handoffDrafts.has(r.id))handoffDrafts.set(r.id,Object.fromEntries(new FormData(form)));
+   });
+   submit.dataset.recordWrite='';submit.disabled=readbackNeeded;
    form.addEventListener('submit',async e=>{
-     e.preventDefault();submit.disabled=true;const data=Object.fromEntries(new FormData(form));
+     e.preventDefault();if(online&&recordMutationBlocked())return;submit.disabled=true;const data=Object.fromEntries(new FormData(form));
      try{
-       if(online){await req('/api/records/'+encodeURIComponent(r.id)+'/updates',data);await reload();}
-       else{const u=followup(data,new Date().toISOString(),'本機示範');r.updates.push(u);r.status=u.status;sync();render();}
-       toast('已補上，原紀錄保留');
-     }catch(err){toast(err.message);}finally{submit.disabled=false;}
+       const done=()=>{handoffDrafts.delete(r.id);form.reset();toast('已補上，原紀錄保留');};
+       if(online)await saveSharedRecord(recordPath(r,'updates'),data,done,()=>handoffDrafts.set(r.id,data));
+       else{const u=followup(data,new Date().toISOString(),'本機示範');r.updates.push(u);r.status=u.status;sync();render();done();}
+     }catch(err){toast(err.message);}finally{submit.disabled=readbackNeeded;}
    });
    details.append(form);art.append(details);return art;
 }
@@ -240,13 +317,12 @@ for(const id of ['date-mode','date-single','date-from','date-to'])get(id).addEve
 get('pending').onclick=()=>{filters.status.value=filters.status.value==='待驗證'?'':'待驗證';render();};
 get('archived').onclick=()=>{showArchived=!showArchived;render();};
 get('clear').onclick=()=>{Object.values(filters).forEach(field=>field.value='');get('keywords').value='';get('date-mode').value='single';for(const id of ['date-single','date-from','date-to'])get(id).value='';model='';showArchived=false;groupState.clear();render();};
-async function revise(r,kind,data){
- const input={...data,expectedRevision:r.revisions.length};
- if(online){await req('/api/records/'+encodeURIComponent(r.id)+'/'+kind,input);await reload();}
- else{applyChange(r,change(kind,input,r,new Date().toISOString(),'本機示範'));sync();render();}
+const recordPath=(row,kind)=>'/api/records/'+encodeURIComponent(row.id)+'/'+kind;
+function reviseLocal(r,kind,data){
+ applyChange(r,change(kind,{...data,expectedRevision:r.revisions.length},r,new Date().toISOString(),'本機示範'));sync();render();
 }
 get('entry').addEventListener('submit',async e=>{
- e.preventDefault();const form=e.currentTarget, button=get('save-entry');button.disabled=true;
+ e.preventDefault();if(online&&recordMutationBlocked())return;const form=e.currentTarget, button=get('save-entry');button.disabled=true;
  const fields=new FormData(form);const data={...Object.fromEntries(fields),actions:fields.getAll('actions'),parts:fields.getAll('parts'),eventAt:fields.get('eventDate')+'T'+fields.get('eventClock')};
  delete data.eventDate;delete data.eventClock;
  if(data.chamber===newChamberOption){
@@ -256,13 +332,19 @@ get('entry').addEventListener('submit',async e=>{
  }
  delete data.newChamber;
  const edit=editing;
- try{
-   if(edit)await revise(edit,'edit',data);
-   else if(online){await req('/api/records',data);await reload();}
-   else{rows.push(record(data,globalThis.crypto?.randomUUID?.()||String(Date.now())+'-'+Math.random(),new Date().toISOString(),'本機示範'));sync();}
-   finishEditing();get('new').hidden=true;get('clear').click();chamberEntry.value=data.chamber;showChamberName();chamberInput.value='';model=data.model.trim();filters.machine.value=data.machine.trim();render();location.hash='history';
+ const done=()=>{
+   form.reset();finishEditing();get('new').hidden=true;get('clear').click();chamberEntry.value=data.chamber;showChamberName();chamberInput.value='';model=data.model.trim();filters.machine.value=data.machine.trim();render();location.hash='history';
    toast(edit?'更正已儲存，可查舊版':'已儲存，列為待驗證');
- }catch(err){toast(err.message);}finally{button.disabled=false;}
+ };
+ try{
+   if(online)await saveSharedRecord(edit?recordPath(edit,'edit'):'/api/records',
+     edit?{...data,expectedRevision:edit.revisions.length}:data,done);
+   else{
+      if(edit)reviseLocal(edit,'edit',data);
+      else{rows.push(record(data,globalThis.crypto?.randomUUID?.()||String(Date.now())+'-'+Math.random(),new Date().toISOString(),'本機示範'));sync();}
+      done();
+   }
+ }catch(err){toast(err.message);}finally{button.disabled=readbackNeeded;}
 });
 function manageInvites(){
  const panel=el('details');panel.className='panel invite-manager';panel.append(el('summary','管理邀請連結'));
@@ -333,7 +415,7 @@ async function enterShared(pastedToken=null){
       catch(e){toast(e.message);}
    };
    document.querySelector('.header-tools').append(end);
-   const refresh=el('button','重新讀取');refresh.className='quiet';refresh.onclick=()=>reload().catch(e=>toast(e.message));get('notice').append(' ',refresh);
+   attachRecordListRefresh();
    for(const link of document.querySelectorAll('[data-start]'))link.hidden=isViewer();
    if(isViewer())get('new').hidden=true;
    if(identity.role==='owner')manageInvites();
@@ -373,6 +455,6 @@ if(shared){
 else render();
 if(!shared&&location.protocol!=='file:'&&!globalThis.STANDALONE_LOGBOOK){
  req('/api/records').then(data=>{
-   online=true;rows=data.map(canonical);get('mode').textContent='共用示範';get('notice').textContent='連線至共用示範服務。僅限假資料，正式環境須設定登入和存取權限。';render();
+   online=true;rows=data.map(canonical);get('mode').textContent='共用示範';get('notice').textContent='連線至共用示範服務。僅限假資料，正式環境須設定登入和存取權限。';attachRecordListRefresh();render();
  }).catch(()=>{});
 }

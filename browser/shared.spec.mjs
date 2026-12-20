@@ -167,3 +167,156 @@ test('stale bookmarked launch does not hide independently valid owner session',a
    await expect(expiredOwner.getByText('管理邀請連結',{exact:true})).toHaveCount(0);
  }finally{await Promise.all([ownerContext.close(),anonymous.close()]);await f.close();}
 });
+
+test('confirmed record and handoff are not reported unsaved when list readback fails',async({browser})=>{
+ const f=await setupShared();
+ const p=await browser.newPage();
+ let failList=false,postCount=0;
+ try{
+   await p.route('**/api/shared/records**',async route=>{
+     if(route.request().method()==='POST'){postCount++;return route.continue();}
+     if(failList)return route.fulfill({status:503,json:{error:'測試清單讀取失敗'}});
+     return route.continue();
+   });
+   await p.goto(f.origin+'/#invite='+f.editor.token);
+   await expect(p.getByRole('heading',{name:'查紀錄'})).toBeVisible();
+   await p.getByRole('link',{name:'記一筆',exact:true}).click();
+   await p.getByLabel('機型',{exact:true}).fill('SYNC-DEMO');
+   await p.locator('#entry').getByLabel('Tool ID',{exact:true}).fill('T-SYNC');
+   await p.getByLabel('Action 1',{exact:true}).fill('測試新紀錄');
+   const onlySaved=async()=>{
+     const {rows}=await f.pool.query("SELECT doc FROM logbook_records WHERE doc->>'machine'='T-SYNC'");
+     expect(rows).toHaveLength(1);return rows[0].doc;
+   };
+   failList=true;
+   const created=p.waitForResponse(r=>r.url().endsWith('/api/shared/records')&&r.request().method()==='POST');
+   await p.getByRole('button',{name:'儲存紀錄'}).click();
+   expect((await created).status()).toBe(201);
+   await onlySaved();
+   await expect(p.getByText('已儲存，但清單更新失敗。請重新讀取，不必再送出。',{exact:true})).toBeVisible({timeout:2500});
+   await expect(p.locator('#new')).toBeHidden();
+   failList=false;
+   await p.getByRole('button',{name:'重新讀取',exact:true}).click();
+   await expect(p.getByText('測試新紀錄',{exact:true})).toBeVisible();
+   expect(postCount).toBe(1);
+   await p.getByText('補驗證／交接',{exact:true}).click();
+   await p.getByLabel('補充內容').fill('測試已更新交接');
+   failList=true;
+   await p.getByRole('button',{name:'加到紀錄'}).click();
+   await expect(p.getByText('已儲存，但清單更新失敗。請重新讀取，不必再送出。',{exact:true})).toBeVisible();
+   await expect(p.getByLabel('補充內容')).toHaveValue('');
+   await expect(p.getByRole('button',{name:'加到紀錄'})).toBeDisabled();
+   expect((await onlySaved()).updates).toHaveLength(1);
+   failList=false;
+   await p.getByRole('button',{name:'重新讀取',exact:true}).click();
+   await expect(p.getByText(/測試已更新交接/)).toBeVisible();
+   expect(postCount).toBe(2);
+ }finally{await p.close();await f.close();}
+});
+
+test('lost POST response remains unconfirmed without clearing a recoverable draft',async({browser})=>{
+ const f=await setupShared();
+ const p=await browser.newPage();
+ let posts=0;
+ try{
+   await p.route('**/api/shared/records',async route=>{
+     if(route.request().method()!=='POST')return route.continue();
+     posts++;
+     const result=await route.fetch();expect(result.status()).toBe(201);
+     await route.abort('connectionreset');
+   });
+   await p.goto(f.origin+'/#invite='+f.editor.token);
+   await expect(p.getByRole('heading',{name:'查紀錄'})).toBeVisible();
+   await p.getByRole('link',{name:'記一筆',exact:true}).click();
+   await p.getByLabel('機型',{exact:true}).fill('SYNC-UNKNOWN');
+   await p.locator('#entry').getByLabel('Tool ID',{exact:true}).fill('T-UNKNOWN');
+   await p.getByLabel('Action 1',{exact:true}).fill('保留未確認草稿');
+   await p.getByRole('button',{name:'儲存紀錄'}).click();
+   await expect(p.getByText('未收到儲存結果。請先重新讀取清單確認，再決定是否重送。',{exact:true})).toBeVisible();
+   await expect(p.getByLabel('Action 1',{exact:true})).toHaveValue('保留未確認草稿');
+   await expect(p.getByRole('button',{name:'我已核對，解除重送鎖定'})).toBeHidden();
+   await p.locator('#keywords').fill('排除未確認紀錄的篩選字');
+   await p.getByRole('button',{name:'重新讀取',exact:true}).click();
+   await expect(p.getByText('清單已更新，儲存結果仍未確認。請檢查紀錄，若有篩選可先清除。',{exact:true})).toBeVisible({timeout:2500});
+   await expect(p.locator('#list').getByText('保留未確認草稿',{exact:true})).toHaveCount(0);
+   await expect(p.getByRole('button',{name:'儲存紀錄'})).toBeDisabled();
+   await p.getByRole('button',{name:'清除篩選',exact:true}).click();
+   await expect(p.locator('#list').getByText('保留未確認草稿',{exact:true})).toBeVisible();
+   expect(posts).toBe(1);
+   const stored=await f.pool.query("SELECT doc FROM logbook_records WHERE doc->>'machine'='T-UNKNOWN'");
+   expect(stored.rows).toHaveLength(1);
+ }finally{await p.close();await f.close();}
+});
+
+test('explicit write rejection keeps input and does not start a list retry',async({browser})=>{
+ const f=await setupShared();
+ const p=await browser.newPage();
+ let listReads=0,posts=0;
+ try{
+   await p.route('**/api/shared/records',route=>{
+     if(route.request().method()!=='POST'){listReads++;return route.continue();}
+     posts++;
+     return route.fulfill({status:409,json:{error:'測試明確拒絕'}});
+   });
+   await p.goto(f.origin+'/#invite='+f.editor.token);
+   await expect(p.getByRole('heading',{name:'查紀錄'})).toBeVisible();
+   await p.getByRole('link',{name:'記一筆',exact:true}).click();
+   await p.getByLabel('機型',{exact:true}).fill('SYNC-REJECTED');
+   await p.locator('#entry').getByLabel('Tool ID',{exact:true}).fill('T-REJECTED');
+   await p.getByLabel('Action 1',{exact:true}).fill('測試可修改');
+   await p.getByRole('button',{name:'儲存紀錄'}).click();
+   await expect(p.getByText('測試明確拒絕',{exact:true})).toBeVisible();
+   await expect(p.getByLabel('Action 1',{exact:true})).toHaveValue('測試可修改');
+   await expect(p.locator('#record-readback')).toBeEmpty();
+   expect(listReads).toBe(1);expect(posts).toBe(1);
+ }finally{await p.close();await f.close();}
+});
+
+test('unconfirmed handoff draft survives refresh and filter changes before explicit retry',async({browser})=>{
+ const f=await setupShared();
+ const p=await browser.newPage();
+ let handoffAttempts=0;
+ try{
+   await p.route('**/api/shared/records/*/updates',route=>{
+     handoffAttempts++;
+     if(handoffAttempts===1)return route.abort('connectionreset');
+     return route.continue();
+   });
+   await p.goto(f.origin+'/#invite='+f.editor.token);
+   await expect(p.getByRole('heading',{name:'查紀錄'})).toBeVisible();
+   await p.getByRole('link',{name:'記一筆',exact:true}).click();
+   await p.getByLabel('機型',{exact:true}).fill('HANDOFF-DEMO');
+   await p.locator('#entry').getByLabel('Tool ID',{exact:true}).fill('T-HANDOFF-UNKNOWN');
+   await p.getByLabel('Action 1',{exact:true}).fill('測試可重讀交接');
+   await p.getByRole('button',{name:'儲存紀錄'}).click();
+   await expect(p.getByText('測試可重讀交接',{exact:true})).toBeVisible();
+   await p.getByText('補驗證／交接',{exact:true}).click();
+   await p.getByLabel('補充內容').fill('保留未確認交接文字');
+   const result=p.locator('.event select[name="status"]'), chosen='未排除';
+   await result.selectOption(chosen);
+   await p.getByRole('button',{name:'加到紀錄'}).click();
+   await expect(p.getByText('未收到儲存結果。請先重新讀取清單確認，再決定是否重送。',{exact:true})).toBeVisible();
+   await p.locator('#keywords').fill('篩掉交接中的紀錄');
+   const refresh=p.waitForResponse(r=>r.url().endsWith('/api/shared/records')&&r.request().method()==='GET');
+   await p.getByRole('button',{name:'重新讀取',exact:true}).click();
+   expect((await refresh).status()).toBe(200);
+   await p.getByRole('button',{name:'清除篩選',exact:true}).click();
+   await expect(p.getByLabel('補充內容')).toHaveValue('保留未確認交接文字',{timeout:2500});
+   await expect(p.getByText('清單已更新，儲存結果仍未確認。請檢查紀錄，若有篩選可先清除。',{exact:true})).toBeVisible();
+   await expect(result).toHaveValue(chosen);
+   await expect(p.getByRole('button',{name:'加到紀錄'})).toBeDisabled();
+   expect(handoffAttempts).toBe(1);
+   p.once('dialog',d=>d.dismiss());
+   await p.getByRole('button',{name:'我已核對，解除重送鎖定'}).click();
+   await expect(p.getByRole('button',{name:'加到紀錄'})).toBeDisabled();
+   p.once('dialog',d=>d.accept());
+   await p.getByRole('button',{name:'我已核對，解除重送鎖定'}).click();
+   await expect(p.getByLabel('補充內容')).toHaveValue('保留未確認交接文字');
+   expect(handoffAttempts).toBe(1);
+   await p.getByRole('button',{name:'加到紀錄'}).click();
+   await expect(p.getByText(/保留未確認交接文字/)).toBeVisible();
+   expect(handoffAttempts).toBe(2);
+   const stored=await f.pool.query("SELECT doc FROM logbook_records WHERE doc->>'machine'='T-HANDOFF-UNKNOWN'");
+   expect(stored.rows[0].doc.updates).toHaveLength(1);
+ }finally{await p.close();await f.close();}
+});
