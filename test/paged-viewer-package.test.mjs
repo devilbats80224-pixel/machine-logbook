@@ -12,7 +12,7 @@ test('normal shared package mounts the bounded viewer and preserves filters with
   const build=args=>execFileSync(process.execPath,['build-shared.mjs',...args],{cwd:dir});
   build([]);
   const stage=join(dir,'dist/shared');
-  assert.deepEqual((await readdir(stage)).sort(),['app.mjs','bounded-record-lifecycle.mjs','core.mjs','index.html','paged-viewer.mjs','style.css','summary-contract.mjs','summary-ui.mjs','summary-view.mjs']);
+  assert.deepEqual((await readdir(stage)).sort(),['app.mjs','bound-editor.mjs','bounded-record-lifecycle.mjs','core.mjs','index.html','paged-viewer.mjs','style.css','summary-contract.mjs','summary-ui.mjs','summary-view.mjs']);
   assert.doesNotMatch(await readFile(join(stage,'index.html'),'utf8'),/logbook-viewer-presentation/u);
   const {mountPagedViewer,viewerRequest}=await import(pathToFileURL(join(stage,'paged-viewer.mjs')));
   const doc={createElement(tag){return {tag,ownerDocument:doc,children:[],attrs:{},append(...items){this.children.push(...items);},

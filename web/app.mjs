@@ -2,7 +2,7 @@ import {models,chambers,types,shifts,statuses,taipeiInput,search,record,followup
 const el=(tag,text)=>{const node=document.createElement(tag);if(text!==undefined)node.textContent=text;return node;};
 const get=id=>document.getElementById(id);
 const shared=!!document.querySelector('meta[name="logbook-mode"][content="shared"]');
-let identity=null, pagedViewer=null;
+let identity=null, pagedViewer=null, pagedEdit=null;
 const isViewer=()=>shared&&identity?.role==='viewer';
 const newChamberOption='@logbook:add-chamber';
 const facets={chamber:['Chamber',chambers],type:['事件類型',types],shift:['班別',shifts],status:['狀態',statuses]};
@@ -85,10 +85,15 @@ function formRows(r){
 }
 function finishEditing(r=null){
  editing=r; const editingNow=!!r;
+ if(!r)pagedEdit=null;
  get('entry-title').textContent=editingNow?'編輯紀錄':'記一筆';
  get('save-entry').textContent=editingNow?'儲存更正':'儲存紀錄';
  get('cancel-edit').hidden=!editingNow;
- if(r)for(const field of ['model','machine','chamber','type','shift'])entryForm.elements[field].value=r[field];
+ if(r){
+   if(![...chamberEntry.options].some(option=>option.value===r.chamber))
+     chamberEntry.add(new Option(r.chamber,r.chamber),chamberEntry.options.length-1);
+   for(const field of ['model','machine','chamber','type','shift'])entryForm.elements[field].value=r[field];
+ }
  [eventDate.value,eventClock.value]=taipeiInput(r?.eventAt??new Date().toISOString()).split('T');
  formRows(r);showChamberName();
  if(r){get('new').hidden=false;location.hash='new';entryForm.elements.model.focus();}
@@ -133,14 +138,22 @@ function recordReadbackMessage(message){
  for(const control of get('list').querySelectorAll('[data-record-write]'))control.disabled=readbackNeeded;
 }
 async function reload(){
- if(pagedViewer)return pagedViewer.restart();
- if(isViewer()){
+ if(pagedViewer){
+  await pagedViewer.restart();
+  if(unknownWrite){unknownListRefreshed=true;recordReadbackMessage(unknownAfterRefresh);}
+  return;
+ }
+ if(shared){
    const picked=await openSharedRecordView({request:req,openPaged:async()=>{
      const {mountPagedViewer}=await import('./paged-viewer.mjs');
      pagedViewer=mountPagedViewer({get,req,readFilters:()=>{
        const fields=Object.fromEntries(Object.entries(filters).map(([key,node])=>[key,node.value.trim()]));
        return {...fields,model,q:get('keywords').value,...dateFilter(),archive:showArchived};
-     },modelChoices:models,setModel:value=>{model=value;render();}});
+     },modelChoices:models,setModel:value=>{model=value;render();},role:identity.role,
+     onEdit:(header,submit,draft)=>{
+      if(!header){if(pagedEdit){pagedEdit=null;finishEditing();get('new').hidden=true;}return;}
+      pagedEdit=submit;finishEditing({...header,...draft});
+     },notify:toast});
      await pagedViewer.ready;return null;
    }});
    if(pagedViewer)return;
@@ -159,6 +172,7 @@ get('resolve-record-write').onclick=()=>{
  recordReadbackMessage('');
 };
 function recordMutationBlocked(){
+ if(pagedViewer&&!pagedViewer.canMutate()){toast('請先核對前一筆操作，系統不會重送。');return true;}
  if(recordWriteActive||listReadActive||readbackNeeded){
    toast(readbackNeeded?'請先重新讀取清單，不要重複送出。':'正在處理紀錄，請稍候。');
    return true;
@@ -353,6 +367,13 @@ get('entry').addEventListener('submit',async e=>{
  }
  delete data.newChamber;
  const edit=editing;
+ if(pagedViewer&&pagedEdit){
+  try{
+   const saved=await pagedEdit(data);
+   if(saved){pagedEdit=null;finishEditing();get('new').hidden=true;}
+  }finally{button.disabled=false;}
+  return;
+ }
  const done=()=>{
    form.reset();finishEditing();get('new').hidden=true;get('clear').click();chamberEntry.value=data.chamber;showChamberName();chamberInput.value='';model=data.model.trim();filters.machine.value=data.machine.trim();render();location.hash='history';
    toast(edit?'更正已儲存，可查舊版':'已儲存，列為待驗證');
