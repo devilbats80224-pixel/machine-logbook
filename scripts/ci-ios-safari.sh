@@ -1,0 +1,69 @@
+#!/usr/bin/env bash
+set -euo pipefail
+[[ ${GITHUB_ACTIONS:-} == true && ${RUNNER_OS:-} == macOS && ${RUNNER_TEMP:-} == /* ]] || { echo 'Only disposable hosted macOS CI may start this fixture'; exit 2; }
+tmp=$(mktemp -d "$RUNNER_TEMP/logbook-ios.XXXXXX")
+sim= pg= driver=
+cleanup(){
+  [[ -z "$driver" ]] || kill "$driver" 2>/dev/null || true
+  [[ -z "$sim" ]] || { xcrun simctl shutdown "$sim" >/dev/null 2>&1 || true; xcrun simctl delete "$sim" >/dev/null 2>&1 || true; }
+  [[ -z "$pg" || ! -s "$tmp/pg/postmaster.pid" ]] || "$pg/pg_ctl" -D "$tmp/pg" -m fast -w stop >/dev/null 2>&1 || true
+  rm -rf "$tmp"
+}
+trap cleanup EXIT
+trap 'exit 130' INT
+trap 'exit 143' TERM
+echo 'Setup: exact public portal HTML (read only)'
+curl -fsSL --max-time 20 --retry 1 https://devilbats80224-pixel.github.io/LYWU/ -o "$tmp/portal.html"
+
+echo 'Setup: synthetic, loopback-only PostgreSQL 17'
+export HOMEBREW_NO_AUTO_UPDATE=1
+pg="$(brew --prefix postgresql@17)/bin"
+[[ -x "$pg/initdb" ]] || brew install postgresql@17
+"$pg/postgres" --version | grep -E '^postgres \(PostgreSQL\) 17\.'
+"$pg/initdb" -D "$tmp/pg" -U logbook_ci --auth=trust --no-instructions > "$tmp/pg-init.log"
+"$pg/pg_ctl" -D "$tmp/pg" -l "$tmp/pg.log" -o '-h 127.0.0.1 -p 55173 -k /tmp' -w start >/dev/null
+"$pg/createdb" -h 127.0.0.1 -p 55173 -U logbook_ci logbook_ci
+
+echo 'Setup: unique iPhone Simulator with a fixture CA'
+xcodebuild -version
+runtime=$(xcrun simctl list runtimes --json | node --input-type=module -e '
+ let s="";for await(const p of process.stdin)s+=p;
+ const ios=JSON.parse(s).runtimes.filter(x=>x.isAvailable&&x.identifier.startsWith("com.apple.CoreSimulator.SimRuntime.iOS-"));
+ if(!ios.length)throw Error("Expected an installed iOS runtime, not desktop Safari");
+ console.log(ios.sort((a,b)=>b.version.localeCompare(a.version,"en",{numeric:true}))[0].identifier);')
+sim=$(xcrun simctl create 'Logbook CI iPhone' com.apple.CoreSimulator.SimDeviceType.iPhone-17 "$runtime")
+[[ "$sim" =~ ^[0-9A-F-]{36}$ ]]
+xcrun simctl bootstatus "$sim" -b
+cat >"$tmp/tls.cfg" <<'CONF'
+[req]
+prompt=no
+distinguished_name=dn
+[dn]
+CN=Disposable Logbook CI Root
+[ca]
+basicConstraints=critical,CA:TRUE
+keyUsage=critical,keyCertSign,cRLSign
+[leaf]
+basicConstraints=critical,CA:FALSE
+keyUsage=critical,digitalSignature,keyEncipherment
+extendedKeyUsage=serverAuth
+subjectAltName=IP:127.0.0.1,DNS:localhost
+CONF
+umask 077
+openssl req -x509 -newkey rsa:2048 -nodes -days 1 -sha256 -config "$tmp/tls.cfg" -extensions ca -keyout "$tmp/ca.key" -out "$tmp/ca.pem" 2>"$tmp/ca.log"
+openssl req -new -newkey rsa:2048 -nodes -subj '/CN=localhost' -keyout "$tmp/server.key" -out "$tmp/server.csr" 2>"$tmp/req.log"
+openssl x509 -req -days 1 -sha256 -in "$tmp/server.csr" -CA "$tmp/ca.pem" -CAkey "$tmp/ca.key" -CAcreateserial -extfile "$tmp/tls.cfg" -extensions leaf -out "$tmp/server.pem" 2>"$tmp/sign.log"
+xcrun simctl keychain "$sim" add-root-cert "$tmp/ca.pem"
+
+echo 'Setup: Apple Safari WebDriver (iOS Simulator only)'
+sudo /usr/bin/safaridriver --enable
+/usr/bin/safaridriver -p 4467 >"$tmp/safari-driver.log" 2>&1 &
+driver=$!
+for attempt in {1..30}; do
+  if curl --silent --fail --max-time 1 http://127.0.0.1:4467/status >/dev/null; then break; fi
+  kill -0 "$driver"; sleep 1
+done
+curl --silent --fail --max-time 2 http://127.0.0.1:4467/status >/dev/null
+export LOGBOOK_TEST_DATABASE_URL=postgres://logbook_ci@127.0.0.1:55173/logbook_ci
+export LOGBOOK_CI_IOS_UDID="$sim" LOGBOOK_CI_IOS_FIXTURE="$tmp" NODE_EXTRA_CA_CERTS="$tmp/ca.pem"
+node test/ios-safari-lifecycle.integration.mjs
