@@ -26,6 +26,7 @@ const schema='test_'+randomUUID().replaceAll('-','');
 const pool=new pg.Pool({connectionString:db.href,options:'-c search_path='+schema,max:3});
 const admin=new pg.Pool({connectionString:db.href,max:1});
 const secrets=new Set();
+const safariSessions=[];
 const sanitize=s=>{let v=String(s);for(const secret of secrets)v=v.replaceAll(secret,'[fixture redacted]');return v;};
 let server,portalServer,session,origin,phase='prepare isolated HTTPS origin';
 const listen=async(server,host)=>{
@@ -108,6 +109,12 @@ try{
   try{
    const path=new URL(req.url,origin).pathname;
    if(path.startsWith('/api/shared/')){
+    // Observe the test-only inbound header from actual iPhone Safari. Some
+    // SafariDriver versions cannot enumerate HttpOnly cookies via WebDriver.
+    if(path==='/api/shared/session'&&req.method==='GET'&&/iPhone.*Mobile.*Safari/iu.test(req.headers['user-agent']??'')){
+     const cookie=String(req.headers.cookie??'').split(';').map(x=>x.trim()).find(x=>x.startsWith('__Host-logbook='));
+     if(cookie)res.once('finish',()=>{if(res.statusCode===200){secrets.add(cookie.slice('__Host-logbook='.length));safariSessions.push(cookie);}});
+    }
     const params=new URL(req.url,origin).searchParams;
     params.set('route',path.slice('/api/shared/'.length));
     req.url='/api/logbook?'+params.toString();
@@ -187,12 +194,15 @@ try{
  const list=async()=>until(()=>visible('#history h2','查紀錄'),'protected logbook UI');
  phase='first invite and second entry through the public portal card in the same Safari session';
  await pureEntry();await gate();
+ const safariSessionAfter=(n)=>until(()=>safariSessions.length>n?safariSessions.at(-1):null,
+  'successful iPhone Safari /session request using its own HttpOnly cookie');
+ let seen=safariSessions.length;
  await go(memberLink);await list();
  assert.equal(await page('return location.hash;'),'');
- const memberCookies=await webdriver('GET','/cookie/__Host-logbook');
- const originalSecret=memberCookies.value;assert.ok(originalSecret);secrets.add(originalSecret);
+ const originalCookie=await safariSessionAfter(seen);
+ seen=safariSessions.length;
  await pureEntry();await list();
- assert.equal((await webdriver('GET','/cookie/__Host-logbook')).value,originalSecret);
+ assert.ok((await safariSessionAfter(seen))===originalCookie,'Portal reentry must use the same browser session');
  assert.equal(await page("return !!document.querySelector('.invite-manager');"),false);
  phase='protected editor creates a synthetic record via the packaged product';
  await click('a.quick-add[data-start]');
@@ -205,12 +215,14 @@ try{
  const expiry=await pool.query("UPDATE logbook_sessions s SET expires_at=now()-interval '1 second' FROM logbook_invites i WHERE s.invite_id=i.id AND i.label=$1 AND i.expires_at IS NULL",[inviteLabel]);
  assert.equal(expiry.rowCount,1,'Only the targeted synthetic unlimited invite may expire');
  await pureEntry();await gate();
+ seen=safariSessions.length;
  await go(memberLink);await list();
- const renewed=(await webdriver('GET','/cookie/__Host-logbook')).value;
- assert.ok(renewed&&renewed!==originalSecret,'Renewal must issue a new session');
- secrets.add(renewed);
+ const renewedCookie=await safariSessionAfter(seen);
+ assert.ok(renewedCookie!==originalCookie,'Renewal must issue a new browser session');
+ seen=safariSessions.length;
  await pureEntry();await list();
- const active=await withCookie('record-view',{cookie:'__Host-logbook='+renewed});
+ assert.ok((await safariSessionAfter(seen))===renewedCookie,'Portal reentry must use the renewed session');
+ const active=await withCookie('record-view',{cookie:renewedCookie});
  assert.equal(active.status,200);
  assert.deepEqual(await active.json(),{contract:1,mode:'paged'});
 
@@ -225,8 +237,8 @@ try{
  await until(async()=>await page("return [...document.querySelectorAll('.invite-manager li')].some(x=>x.textContent.includes(arguments[0])&&x.textContent.includes('已停用'));",inviteLabel),'completed owner revocation');
 
  phase='old iOS session denies reads and writes; the other existing session still works';
- assert.equal((await withCookie('record-view',{cookie:'__Host-logbook='+renewed})).status,401);
- assert.equal((await withCookie('records',{cookie:'__Host-logbook='+renewed,method:'POST',body:{bad:'denied-before-payload'}})).status,401);
+ assert.equal((await withCookie('record-view',{cookie:renewedCookie})).status,401);
+ assert.equal((await withCookie('records',{cookie:renewedCookie,method:'POST',body:{bad:'denied-before-payload'}})).status,401);
  assert.equal((await withCookie('record-view',{cookie:otherCookie})).status,200,'The independent pre-existing session must survive');
  await webdriver('DELETE','/cookie');
  await pureEntry();
