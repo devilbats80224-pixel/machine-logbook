@@ -54,31 +54,51 @@ const page=(script,...args)=>webdriver('POST','/execute/sync',{script,args});
 const visible=(selector,text)=>page('const e=document.querySelector(arguments[0]);return !!e&&!e.hidden&&e.getClientRects().length>0&&(arguments[1]===undefined||e.textContent.includes(arguments[1]));',selector,...(text===undefined?[]:[text]));
 const on=selector=>until(()=>visible(selector),'visible browser control '+selector);
 const element=async selector=>(await webdriver('POST','/element',{using:'css selector',value:selector}))['element-6066-11e4-a52e-4f735466cecf'];
-// Safari Mobile toolbar and the long packaged form can leave a visible DOM
-// rectangle off screen. A real click must first be hit-testable in its viewport.
+// Browser-owned hit testing only: never invoke element.click() or submit the form from JS.
+const inspectTarget=(selector,scroll=false)=>page(`const e=document.querySelector(arguments[0]);if(!e)return null;
+ if(arguments[1])e.scrollIntoView({block:'center',inline:'nearest'});
+ const r=e.getBoundingClientRect(),v=window.visualViewport;
+ const w=document.documentElement.clientWidth,h=document.documentElement.clientHeight;
+ const d=e.closest('details');
+ const out={rect:[r.left,r.top,r.right,r.bottom].map(Math.round),
+  viewport:[innerWidth,innerHeight,w,h,v?.offsetLeft,v?.offsetTop,v?.width,v?.height].map(x=>x==null?null:Math.round(x)),
+  disabled:!!e.disabled,open:d?d.open:null,cover:''};
+ if(e.disabled||d&&!d.open&&!d.querySelector(':scope > summary')?.contains(e))return out;
+ // Safari may report layout and visual viewport dimensions during a toolbar
+ // transition. Let elementFromPoint decide which coordinates are actionable.
+ const maxW=Math.max(w,innerWidth),maxH=Math.max(h,innerHeight);
+ const l=Math.max(r.left,0),t=Math.max(r.top,0),right=Math.min(r.right,maxW),bot=Math.min(r.bottom,maxH);
+ if(right-l<2||bot-t<2)return out;
+ for(const yf of [.5,.25,.75])for(const xf of [.5,.25,.75]){
+  const x=Math.floor(l+(right-l)*xf),y=Math.floor(t+(bot-t)*yf);
+  const hit=document.elementFromPoint(x,y);
+  if(hit&&(hit===e||e.contains(hit)))return {...out,hit:{x,y}};
+  if(!out.cover&&hit)out.cover=hit.tagName;
+ }return out;`,selector,scroll);
 const click=async selector=>{
  await on(selector);
- await page(`document.querySelector(arguments[0]).scrollIntoView({block:'center',inline:'center',behavior:'instant'});`,selector);
- const hit=await until(()=>page(`const e=document.querySelector(arguments[0]);
-  if(!e||e.disabled)return null;
-  const r=e.getBoundingClientRect(),v=window.visualViewport;
-  const left=Math.max(r.left,v?.offsetLeft??0),top=Math.max(r.top,v?.offsetTop??0);
-  const right=Math.min(r.right,(v?.offsetLeft??0)+(v?.width??innerWidth));
-  const bottom=Math.min(r.bottom,(v?.offsetTop??0)+(v?.height??innerHeight));
-  if(right-left<2||bottom-top<2)return null;
-  const x=Math.floor((left+right)/2),y=Math.floor((top+bottom)/2);
-  const h=document.elementFromPoint(x,y);return h&&(h===e||e.contains(h))?{x,y}:null;`,selector),
-  'hit-testable mobile control '+selector);
  const id=await element(selector);
+ // Native element click owns scrolling as well as event dispatch. The fallback
+ // applies a real iOS touch at a browser-verified point, not a scripted click.
+ const before=await inspectTarget(selector,true);
  try{return await webdriver('POST','/element/'+id+'/click',{});}
  catch(error){
-  if(!/element not interactable/u.test(error.message))throw error;
+  if(!/element not interactable|element click intercepted/u.test(error.message))throw error;
+  let last=before;
+  let hit;
+  try{
+   hit=await until(async()=>{last=await inspectTarget(selector,true);return last?.hit;},'hit-testable mobile control '+selector,3000);
+  }catch{throw Error('Native click failed for '+selector+'; before='+JSON.stringify(before)+'; after='+JSON.stringify(last));}
   console.log('Safari element-click refused '+selector+'; using a W3C touch at the verified target');
   return webdriver('POST','/actions',{actions:[{type:'pointer',id:'ios-ci-finger',parameters:{pointerType:'touch'},actions:[
    {type:'pointerMove',duration:0,origin:'viewport',...hit},{type:'pointerDown',button:0},
    {type:'pause',duration:90},{type:'pointerUp',button:0}
   ]}]});
  }
+};
+const openInvites=async()=>{
+ await click('.invite-manager summary');
+ await until(()=>page("return document.querySelector('.invite-manager')?.open===true;"),'owner invitation panel really open');
 };
 const go=u=>{
  assert.ok(u.startsWith(origin+'/')||u.startsWith('https://localhost:'),'Never navigate to a production service');
@@ -163,7 +183,7 @@ try{
  phase='create one unrestricted synthetic editor invitation from the actual owner UI';
  await go(ownerLink);await on('.invite-manager summary');
  phase='open the actual owner invitation panel';
- await click('.invite-manager summary');await on('.invite-manager form');
+ await openInvites();await on('.invite-manager form');
  await page(`const f=document.querySelector('.invite-manager form');
   f.elements.label.value=arguments[0];f.elements.role.value='editor';f.elements.days.value='unlimited';`,inviteLabel);
  phase='submit the unrestricted editor invitation in the packaged owner UI';
@@ -212,7 +232,7 @@ try{
  assert.deepEqual(await active.json(),{contract:1,mode:'paged'});
 
  phase='owner uses the actual admin revocation control for only the editor invitation';
- await go(ownerLink);await on('.invite-manager summary');await click('.invite-manager summary');
+ await go(ownerLink);await openInvites();
  await until(async()=>await page("return [...document.querySelectorAll('.invite-manager li')].some(x=>x.textContent.includes(arguments[0])&&x.querySelector('button'));",inviteLabel),'the intended owner revoke row');
  await page("for(const x of document.querySelectorAll('.invite-manager li'))if(x.textContent.includes(arguments[0]))x.querySelector('button').setAttribute('data-ci-target','true');",inviteLabel);
  try{await click('.invite-manager [data-ci-target]');}catch(error){if(!/unexpected alert open/u.test(error.message))throw error;}
