@@ -56,6 +56,10 @@ openssl x509 -req -days 1 -sha256 -in "$tmp/server.csr" -CA "$tmp/ca.pem" -CAkey
 xcrun simctl keychain "$sim" add-root-cert "$tmp/ca.pem"
 
 echo 'Setup: Apple Safari WebDriver (iOS Simulator only)'
+# The WebDriver daemon can start before Mobile Safari publishes its inspector
+# app. Launch the browser explicitly on this same disposable simulator.
+xcrun simctl spawn "$sim" launchctl print system >/dev/null
+xcrun simctl launch "$sim" com.apple.mobilesafari
 sudo /usr/bin/safaridriver --enable
 /usr/bin/safaridriver -p 4467 >"$tmp/safari-driver.log" 2>&1 &
 driver=$!
