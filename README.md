@@ -125,3 +125,9 @@ runtime identity and the qualified additive `migrations/record-epoch.sql`.
 Rollback by unsetting the activation and restoring the verified default
 package if needed. Leave additive schema installed during application rollback;
 never revert records, invitation grants or sessions.
+
+### CI：原生 iPhone Simulator Safari
+
+GitHub Actions 的 **Native iOS Simulator Safari invite lifecycle** 在託管的 macOS 上使用 Apple Safari WebDriver 鎖定新建的 iPhone 模擬器，不能用桌面 Safari 或行動尺寸 Chromium 代替。測試先唯讀核對正式入口的「開啟機台日誌」連結，再把同一個入口標籤指向隔離的 HTTPS 測試站。測試站使用正常 Vercel 網頁封裝與 API 路由、一次性的 PostgreSQL 17 及合成邀請，不連正式資料庫、不操作正式連結。
+
+測試重點：首次邀請、同一 Safari 工作階段由入口直接重進、登入到期後用原不限期邀請續登、管理員停用單一邀請，以及舊登入不能讀寫、另一個既有登入仍可使用。這不等於實機 Safari 的一般分頁、私密分頁、從主畫面捷徑開啟，或 iOS 回收程序後的長期保留測試。

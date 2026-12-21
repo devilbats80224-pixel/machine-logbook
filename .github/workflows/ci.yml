@@ -109,3 +109,27 @@ jobs:
           for log in pg17.log pg17-ui.log; do
             if [ -s "$log" ]; then tail -n 65 "$log" >> "$GITHUB_STEP_SUMMARY"; fi
           done
+  ios-simulator-safari:
+    name: Native iOS Simulator Safari invite lifecycle
+    runs-on: macos-26
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - name: Build the normal Vercel shared package
+        run: npm ci && npm run build:shared
+      - name: Run native iPhone Safari through the portal and isolated PG17
+        shell: bash
+        run: |
+          set -o pipefail
+          bash scripts/ci-ios-safari.sh 2>&1 | tee ios-safari.log
+      - name: Summarize first evidenced native iOS failure
+        if: failure()
+        shell: bash
+        run: |
+          echo '### Native iPhone Safari invite lifecycle failure' >> "$GITHUB_STEP_SUMMARY"
+          echo 'Expected: pinned iPhone simulator, real Safari, test-only PG17 and HTTPS, portal reentry, renewal and scoped admin revocation.' >> "$GITHUB_STEP_SUMMARY"
+          if [ -s ios-safari.log ]; then tail -n 35 ios-safari.log >> "$GITHUB_STEP_SUMMARY"
+          else echo 'No lifecycle output: see the first failed build or setup step. A runner failure is not a test pass.' >> "$GITHUB_STEP_SUMMARY"; fi
