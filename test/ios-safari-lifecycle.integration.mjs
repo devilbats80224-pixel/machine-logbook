@@ -99,9 +99,9 @@ const click=async selector=>{
   return touchAt(hit);
  }
 };
-const openInvites=async()=>{
- const selector='.invite-manager summary';
- const opened=()=>page("return document.querySelector('.invite-manager')?.open===true;");
+const openDisclosure=async(container)=>{
+ const selector=container+' summary';
+ const opened=()=>page('return document.querySelector(arguments[0])?.open===true;',container);
  await on(selector);
  let last,touchError='not attempted';
  try{
@@ -175,15 +175,18 @@ try{
  // Only the exact public anchor is reused, rewritten to our synthetic host.
  // No other public portal HTML, analytics, files, or secrets are loaded in Safari.
  portalServer=createServer(tls,(req,res)=>{
-  if(req.method!=='GET'||req.url!=='/LYWU/'){res.writeHead(404).end();return;}
+  if(req.method!=='GET'||!['/LYWU/','/input-probe'].includes(req.url)){res.writeHead(404).end();return;}
   res.writeHead(200,{
    'Content-Type':'text/html; charset=utf-8','Referrer-Policy':'no-referrer',
    'Content-Security-Policy':"default-src 'none'; base-uri 'none'; object-src 'none'",
    'Cache-Control':'no-store'
-  }).end('<!doctype html><html lang="zh-Hant-TW"><title>機台日誌入口測試</title>'+
-    anchors[0][0].replace('https://machine-logbook-beta.vercel.app/',origin+'/')+'</html>');
+  }).end('<!doctype html><html lang="zh-Hant-TW"><meta name="viewport" content="width=device-width, initial-scale=1">'+
+    (req.url==='/input-probe'?
+     '<title>iOS disclosure control</title><details id="probe"><summary>Fixture disclosure</summary><p id="revealed">Native iOS input succeeded</p></details>':
+     '<title>機台日誌入口測試</title>'+anchors[0][0].replace('https://machine-logbook-beta.vercel.app/',origin+'/'))+'</html>');
  });
- const portal='https://localhost:'+await listen(portalServer,hostAddress)+'/LYWU/';
+ const portalOrigin='https://localhost:'+await listen(portalServer,hostAddress);
+ const portal=portalOrigin+'/LYWU/';
 
  phase='open real Safari on the pinned iPhone simulator';
  const started=await webdriver('POST','/session',{capabilities:{alwaysMatch:{
@@ -195,6 +198,12 @@ try{
  assert.equal(started.capabilities?.platformName?.toLowerCase(),'ios','Expected iOS WebDriver session, not desktop host');
  await go(portal);
  assert.match(await page('return navigator.userAgent;'),/iPhone.*Mobile.*Safari/iu);
+ phase='native input control on a minimal disclosure independent of the app';
+ await go(portalOrigin+'/input-probe');
+ await openDisclosure('#probe');
+ await on('#revealed');
+ console.log('Native control: minimal disclosure opened');
+
 
  const ownerLink=tokenLink(owner.token);
  const otherResponse=await withCookie('redeem',{method:'POST',body:{token:other.token}});
@@ -204,7 +213,7 @@ try{
  phase='create one unrestricted synthetic editor invitation from the actual owner UI';
  await go(ownerLink);await on('.invite-manager summary');
  phase='open the actual owner invitation panel';
- await openInvites();await on('.invite-manager form');
+ await openDisclosure('.invite-manager');await on('.invite-manager form');
  await page(`const f=document.querySelector('.invite-manager form');
   f.elements.label.value=arguments[0];f.elements.role.value='editor';f.elements.days.value='unlimited';`,inviteLabel);
  phase='submit the unrestricted editor invitation in the packaged owner UI';
@@ -253,7 +262,7 @@ try{
  assert.deepEqual(await active.json(),{contract:1,mode:'paged'});
 
  phase='owner uses the actual admin revocation control for only the editor invitation';
- await go(ownerLink);await openInvites();
+ await go(ownerLink);await openDisclosure('.invite-manager');
  await until(async()=>await page("return [...document.querySelectorAll('.invite-manager li')].some(x=>x.textContent.includes(arguments[0])&&x.querySelector('button'));",inviteLabel),'the intended owner revoke row');
  await page("for(const x of document.querySelectorAll('.invite-manager li'))if(x.textContent.includes(arguments[0]))x.querySelector('button').setAttribute('data-ci-target','true');",inviteLabel);
  try{await click('.invite-manager [data-ci-target]');}catch(error){if(!/unexpected alert open/u.test(error.message))throw error;}
