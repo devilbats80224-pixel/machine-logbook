@@ -75,6 +75,12 @@ const inspectTarget=(selector,scroll=false)=>page(`const e=document.querySelecto
   if(hit&&(hit===e||e.contains(hit)))return {...out,hit:{x,y}};
   if(!out.cover&&hit)out.cover=hit.tagName;
  }return out;`,selector,scroll);
+const touchAt=hit=>webdriver('POST','/actions',{actions:[{
+ type:'pointer',id:'ios-ci-finger',parameters:{pointerType:'touch'},actions:[
+  {type:'pointerMove',duration:0,origin:'viewport',...hit},{type:'pointerDown',button:0},
+  {type:'pause',duration:90},{type:'pointerUp',button:0}
+ ]
+}]});
 const click=async selector=>{
  await on(selector);
  const id=await element(selector);
@@ -90,15 +96,30 @@ const click=async selector=>{
    hit=await until(async()=>{last=await inspectTarget(selector,true);return last?.hit;},'hit-testable mobile control '+selector,3000);
   }catch{throw Error('Native click failed for '+selector+'; before='+JSON.stringify(before)+'; after='+JSON.stringify(last));}
   console.log('Safari element-click refused '+selector+'; using a W3C touch at the verified target');
-  return webdriver('POST','/actions',{actions:[{type:'pointer',id:'ios-ci-finger',parameters:{pointerType:'touch'},actions:[
-   {type:'pointerMove',duration:0,origin:'viewport',...hit},{type:'pointerDown',button:0},
-   {type:'pause',duration:90},{type:'pointerUp',button:0}
-  ]}]});
+  return touchAt(hit);
  }
 };
 const openInvites=async()=>{
- await click('.invite-manager summary');
- await until(()=>page("return document.querySelector('.invite-manager')?.open===true;"),'owner invitation panel really open');
+ const selector='.invite-manager summary';
+ const opened=()=>page("return document.querySelector('.invite-manager')?.open===true;");
+ await on(selector);
+ let last,touchError='not attempted';
+ try{
+  const hit=await until(async()=>{last=await inspectTarget(selector,true);return last?.hit;},'hit-testable invitation summary',3000);
+  await touchAt(hit);
+  await until(opened,'native iOS touch opens the invitation panel',2000);
+  return;
+ }catch(error){touchError=error.message;}
+ if(await opened())return;
+ // Safari also supports opening a focused disclosure with the Enter key.
+ // Focus alone does not activate it; dispatch the actual WebDriver key.
+ const id=await element(selector);
+ await page('document.querySelector(arguments[0]).focus();',selector);
+ try{
+  await webdriver('POST','/element/'+id+'/value',{text:''});
+  await until(opened,'native keyboard opens the invitation panel',3000);
+  console.log('Native keyboard opened the owner panel after touch did not: '+touchError);
+ }catch(error){throw Error('Owner disclosure did not open; touch='+touchError+'; keyboard='+error.message+'; geometry='+JSON.stringify(last));}
 };
 const go=u=>{
  assert.ok(u.startsWith(origin+'/')||u.startsWith('https://localhost:'),'Never navigate to a production service');
