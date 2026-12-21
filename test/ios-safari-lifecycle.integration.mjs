@@ -54,72 +54,23 @@ const page=(script,...args)=>webdriver('POST','/execute/sync',{script,args});
 const visible=(selector,text)=>page('const e=document.querySelector(arguments[0]);return !!e&&!e.hidden&&e.getClientRects().length>0&&(arguments[1]===undefined||e.textContent.includes(arguments[1]));',selector,...(text===undefined?[]:[text]));
 const on=selector=>until(()=>visible(selector),'visible browser control '+selector);
 const element=async selector=>(await webdriver('POST','/element',{using:'css selector',value:selector}))['element-6066-11e4-a52e-4f735466cecf'];
-// Browser-owned hit testing only: never invoke element.click() or submit the form from JS.
-const inspectTarget=(selector,scroll=false)=>page(`const e=document.querySelector(arguments[0]);if(!e)return null;
- if(arguments[1])e.scrollIntoView({block:'center',inline:'nearest'});
- const r=e.getBoundingClientRect(),v=window.visualViewport;
- const w=document.documentElement.clientWidth,h=document.documentElement.clientHeight;
- const d=e.closest('details');
- const out={rect:[r.left,r.top,r.right,r.bottom].map(Math.round),
-  viewport:[innerWidth,innerHeight,w,h,v?.offsetLeft,v?.offsetTop,v?.width,v?.height].map(x=>x==null?null:Math.round(x)),
-  disabled:!!e.disabled,open:d?d.open:null,cover:''};
- if(e.disabled||d&&!d.open&&!d.querySelector(':scope > summary')?.contains(e))return out;
- // Safari may report layout and visual viewport dimensions during a toolbar
- // transition. Let elementFromPoint decide which coordinates are actionable.
- const maxW=Math.max(w,innerWidth),maxH=Math.max(h,innerHeight);
- const l=Math.max(r.left,0),t=Math.max(r.top,0),right=Math.min(r.right,maxW),bot=Math.min(r.bottom,maxH);
- if(right-l<2||bot-t<2)return out;
- for(const yf of [.5,.25,.75])for(const xf of [.5,.25,.75]){
-  const x=Math.floor(l+(right-l)*xf),y=Math.floor(t+(bot-t)*yf);
-  const hit=document.elementFromPoint(x,y);
-  if(hit&&(hit===e||e.contains(hit)))return {...out,hit:{x,y}};
-  if(!out.cover&&hit)out.cover=hit.tagName;
- }return out;`,selector,scroll);
-const touchAt=hit=>webdriver('POST','/actions',{actions:[{
- type:'pointer',id:'ios-ci-finger',parameters:{pointerType:'touch'},actions:[
-  {type:'pointerMove',duration:0,origin:'viewport',...hit},{type:'pointerDown',button:0},
-  {type:'pause',duration:90},{type:'pointerUp',button:0}
- ]
-}]});
+// Official hosted iOS Safari opened both independent and product disclosures
+// through the WebDriver keyboard path, but returned success for a touch action
+// that never toggled either one. Focus is preparation only; Enter is real
+// browser input and every caller independently verifies the application's result.
 const click=async selector=>{
  await on(selector);
  const id=await element(selector);
- // Native element click owns scrolling as well as event dispatch. The fallback
- // applies a real iOS touch at a browser-verified point, not a scripted click.
- const before=await inspectTarget(selector,true);
- try{return await webdriver('POST','/element/'+id+'/click',{});}
- catch(error){
-  if(!/element not interactable|element click intercepted/u.test(error.message))throw error;
-  let last=before;
-  let hit;
-  try{
-   hit=await until(async()=>{last=await inspectTarget(selector,true);return last?.hit;},'hit-testable mobile control '+selector,3000);
-  }catch{throw Error('Native click failed for '+selector+'; before='+JSON.stringify(before)+'; after='+JSON.stringify(last));}
-  console.log('Safari element-click refused '+selector+'; using a W3C touch at the verified target');
-  return touchAt(hit);
- }
+ const ready=await page(`const e=document.querySelector(arguments[0]);
+  e.scrollIntoView({block:'center',inline:'nearest'});
+  e.focus();return !e.disabled&&document.activeElement===e;`,selector);
+ assert.equal(ready,true,'Native keyboard target must be focusable/enabled: '+selector);
+ return webdriver('POST','/element/'+id+'/value',{text:'\uE007'});
 };
 const openDisclosure=async(container)=>{
- const selector=container+' summary';
- const opened=()=>page('return document.querySelector(arguments[0])?.open===true;',container);
- await on(selector);
- let last,touchError='not attempted';
- try{
-  const hit=await until(async()=>{last=await inspectTarget(selector,true);return last?.hit;},'hit-testable invitation summary',3000);
-  await touchAt(hit);
-  await until(opened,'native iOS touch opens the invitation panel',2000);
-  return;
- }catch(error){touchError=error.message;}
- if(await opened())return;
- // Safari also supports opening a focused disclosure with the Enter key.
- // Focus alone does not activate it; dispatch the actual WebDriver key.
- const id=await element(selector);
- await page('document.querySelector(arguments[0]).focus();',selector);
- try{
-  await webdriver('POST','/element/'+id+'/value',{text:''});
-  await until(opened,'native keyboard opens the invitation panel',3000);
-  console.log('Native keyboard opened the owner panel after touch did not: '+touchError);
- }catch(error){throw Error('Owner disclosure did not open; touch='+touchError+'; keyboard='+error.message+'; geometry='+JSON.stringify(last));}
+ await click(container+' summary');
+ await until(()=>page('return document.querySelector(arguments[0])?.open===true;',container),
+  'native keyboard opens disclosure '+container);
 };
 const go=u=>{
  assert.ok(u.startsWith(origin+'/')||u.startsWith('https://localhost:'),'Never navigate to a production service');
@@ -175,15 +126,16 @@ try{
  // Only the exact public anchor is reused, rewritten to our synthetic host.
  // No other public portal HTML, analytics, files, or secrets are loaded in Safari.
  portalServer=createServer(tls,(req,res)=>{
-  if(req.method!=='GET'||!['/LYWU/','/input-probe'].includes(req.url)){res.writeHead(404).end();return;}
+  if(req.method!=='GET'||!['/LYWU/','/input-probe','/input-probe?activated=1'].includes(req.url)){res.writeHead(404).end();return;}
   res.writeHead(200,{
    'Content-Type':'text/html; charset=utf-8','Referrer-Policy':'no-referrer',
    'Content-Security-Policy':"default-src 'none'; base-uri 'none'; object-src 'none'",
    'Cache-Control':'no-store'
   }).end('<!doctype html><html lang="zh-Hant-TW"><meta name="viewport" content="width=device-width, initial-scale=1">'+
-    (req.url==='/input-probe'?
-     '<title>iOS disclosure control</title><details id="probe"><summary>Fixture disclosure</summary><p id="revealed">Native iOS input succeeded</p></details>':
-     '<title>機台日誌入口測試</title>'+anchors[0][0].replace('https://machine-logbook-beta.vercel.app/',origin+'/'))+'</html>');
+    (req.url==='/LYWU/'?
+     '<title>機台日誌入口測試</title>'+anchors[0][0].replace('https://machine-logbook-beta.vercel.app/',origin+'/'):
+     req.url.endsWith('?activated=1')?'<title>iOS control submitted</title><p id="activated">Native iOS form submitted</p>':
+     '<title>iOS disclosure control</title><details id="probe"><summary>Fixture disclosure</summary><form action="/input-probe"><input type="hidden" name="activated" value="1"><button id="revealed">Submit fixture</button></form></details>')+'</html>');
  });
  const portalOrigin='https://localhost:'+await listen(portalServer,hostAddress);
  const portal=portalOrigin+'/LYWU/';
@@ -201,8 +153,9 @@ try{
  phase='native input control on a minimal disclosure independent of the app';
  await go(portalOrigin+'/input-probe');
  await openDisclosure('#probe');
- await on('#revealed');
- console.log('Native control: minimal disclosure opened');
+ await click('#revealed');
+ await on('#activated');
+ console.log('Native control: minimal disclosure opened and form submitted via Safari keyboard');
 
 
  const ownerLink=tokenLink(owner.token);
@@ -283,7 +236,7 @@ try{
  await until(()=>visible('#gate-message','邀請連結已過期或停用'),'revoked invitation denied');
  assert.equal(await visible('#history h2','查紀錄'),false);
  assert.equal(fullListCalls,0,'No escape to the legacy full-list route');
- console.log('PASS: native iPhone Simulator Safari (Apple WebDriver, qualified PG17 and packaged Vercel route); exact portal anchor, same Safari session, renewal, scoped owner revocation, old-session read/write denied and other session intact. Synthetic data only.');
+ console.log('PASS: native iPhone Simulator Safari (Apple WebDriver keyboard activation, qualified PG17 and packaged Vercel route); exact portal anchor, same Safari session, renewal, scoped owner revocation, old-session read/write denied and other session intact. Synthetic data only.');
 }catch(error){
  const detail=sanitize(error?.message??error).replace(/#invite=[^\s&"']+/gu,'#invite=[redacted]');
  console.error('First failing phase: '+phase+'; '+detail);
