@@ -54,7 +54,32 @@ const page=(script,...args)=>webdriver('POST','/execute/sync',{script,args});
 const visible=(selector,text)=>page('const e=document.querySelector(arguments[0]);return !!e&&!e.hidden&&e.getClientRects().length>0&&(arguments[1]===undefined||e.textContent.includes(arguments[1]));',selector,...(text===undefined?[]:[text]));
 const on=selector=>until(()=>visible(selector),'visible browser control '+selector);
 const element=async selector=>(await webdriver('POST','/element',{using:'css selector',value:selector}))['element-6066-11e4-a52e-4f735466cecf'];
-const click=async selector=>{await on(selector);const id=await element(selector);return webdriver('POST','/element/'+id+'/click',{});};
+// Safari Mobile toolbar and the long packaged form can leave a visible DOM
+// rectangle off screen. A real click must first be hit-testable in its viewport.
+const click=async selector=>{
+ await on(selector);
+ await page(`document.querySelector(arguments[0]).scrollIntoView({block:'center',inline:'center',behavior:'instant'});`,selector);
+ const hit=await until(()=>page(`const e=document.querySelector(arguments[0]);
+  if(!e||e.disabled)return null;
+  const r=e.getBoundingClientRect(),v=window.visualViewport;
+  const left=Math.max(r.left,v?.offsetLeft??0),top=Math.max(r.top,v?.offsetTop??0);
+  const right=Math.min(r.right,(v?.offsetLeft??0)+(v?.width??innerWidth));
+  const bottom=Math.min(r.bottom,(v?.offsetTop??0)+(v?.height??innerHeight));
+  if(right-left<2||bottom-top<2)return null;
+  const x=Math.floor((left+right)/2),y=Math.floor((top+bottom)/2);
+  const h=document.elementFromPoint(x,y);return h&&(h===e||e.contains(h))?{x,y}:null;`,selector),
+  'hit-testable mobile control '+selector);
+ const id=await element(selector);
+ try{return await webdriver('POST','/element/'+id+'/click',{});}
+ catch(error){
+  if(!/element not interactable/u.test(error.message))throw error;
+  console.log('Safari element-click refused '+selector+'; using a W3C touch at the verified target');
+  return webdriver('POST','/actions',{actions:[{type:'pointer',id:'ios-ci-finger',parameters:{pointerType:'touch'},actions:[
+   {type:'pointerMove',duration:0,origin:'viewport',...hit},{type:'pointerDown',button:0},
+   {type:'pause',duration:90},{type:'pointerUp',button:0}
+  ]}]});
+ }
+};
 const go=u=>{
  assert.ok(u.startsWith(origin+'/')||u.startsWith('https://localhost:'),'Never navigate to a production service');
  return webdriver('POST','/url',{url:u});
@@ -137,9 +162,11 @@ try{
  assert.equal((await withCookie('record-view',{cookie:otherCookie})).status,200);
  phase='create one unrestricted synthetic editor invitation from the actual owner UI';
  await go(ownerLink);await on('.invite-manager summary');
+ phase='open the actual owner invitation panel';
  await click('.invite-manager summary');await on('.invite-manager form');
  await page(`const f=document.querySelector('.invite-manager form');
   f.elements.label.value=arguments[0];f.elements.role.value='editor';f.elements.days.value='unlimited';`,inviteLabel);
+ phase='submit the unrestricted editor invitation in the packaged owner UI';
  await click('.invite-manager form button.primary');
  const memberLink=await until(()=>page("return document.querySelector('.invite-manager input[name=invite-result]')?.value||null;"),'a generated synthetic invite');
  const memberURL=new URL(memberLink);
