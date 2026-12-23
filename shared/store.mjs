@@ -83,6 +83,15 @@ export function createStore(pool,schema='machine_logbook'){
        RETURNING expires_at`,[hash(token),hash(session),new Date(Date.now()+week).toISOString()]);
      return rows.length?{session,expiresAt:rows[0].expires_at}:null;
    },
+   async redeemOwner(){
+     const session=secret();
+     // No second owner, no new invite and no bypass of its existing expiry/revocation.
+     const {rows}=await query(`INSERT INTO logbook_sessions(token_hash,invite_id,expires_at)
+       SELECT $1,id,LEAST(expires_at,$2::timestamptz) FROM logbook_invites
+       WHERE role='owner' AND revoked_at IS NULL AND expires_at>now()
+       RETURNING expires_at`,[hash(session),new Date(Date.now()+week).toISOString()]);
+     return rows.length===1?{session,expiresAt:rows[0].expires_at}:null;
+   },
    async identity(session){
      if(!validToken(session))return null;
      const {rows}=await query(`SELECT i.id,i.label,i.role FROM logbook_invites i JOIN logbook_sessions s ON s.invite_id=i.id

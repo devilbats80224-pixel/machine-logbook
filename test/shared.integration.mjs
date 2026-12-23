@@ -510,3 +510,40 @@ test('on PostgreSQL: opt-in paged facets preserve global Chamber options without
   }
  }finally{await f.close();}
 });
+
+test('optional owner password uses existing owner session and never changes invite access or bypasses owner revocation',async()=>{
+ const {createHash}=await import('node:crypto');
+ const password='A'.repeat(43), ownerPasswordHash=createHash('sha256').update(password).digest('hex');
+ const fixture=await setupShared({ownerPasswordHash});
+ const disabled=await setupShared();
+ const request=(f,route,body,token,origin=f.origin)=>fetch(f.origin+'/api/shared/'+route,{method:body===undefined?'GET':'POST',headers:{...(body===undefined?{}:{Origin:origin,'Content-Type':'application/json'}),...(token?{Cookie:token}:{})},...(body===undefined?{}:{body:JSON.stringify(body)})});
+ try{
+   assert.deepEqual(await (await request(disabled,'owner-login')).json(),{enabled:false});
+   assert.deepEqual(await (await request(fixture,'owner-login')).json(),{enabled:true});
+   assert.equal((await request(disabled,'owner-login',{password})).status,404);
+   assert.equal((await request(disabled,'redeem',{token:disabled.owner.token})).status,204);
+   assert.equal((await request(fixture,'owner-login',{password:'B'.repeat(43)})).status,401);
+   assert.equal((await request(fixture,'owner-login',{password:fixture.editor.token})).status,401);
+   assert.equal((await request(fixture,'owner-login',{password},undefined,'https://outside.invalid')).status,403);
+   assert.equal((await request(fixture,'records')).status,401);
+   const response=await request(fixture,'owner-login',{password});
+   assert.equal(response.status,204);const cookie=response.headers.get('set-cookie');
+   assert.match(cookie,/Secure; HttpOnly; SameSite=Strict/);
+   assert.equal(cookie.includes(password),false);
+   const session=cookie.split(';')[0];
+   assert.equal((await (await request(fixture,'session',undefined,session)).json()).role,'owner');
+   const unlimited=await request(fixture,'invites',{label:'test unlimited',role:'viewer',days:'unlimited'},session);
+   assert.equal(unlimited.status,201);const invite=new URLSearchParams(new URL((await unlimited.json()).link).hash.slice(1)).get('invite');
+   const coworker=await request(fixture,'redeem',{token:invite});
+   assert.equal(coworker.status,204);const member=coworker.headers.get('set-cookie').split(';')[0];
+   assert.equal((await request(fixture,'invites',undefined,member)).status,403);
+   const bounds=await fixture.pool.query("SELECT count(*)::int AS n FROM logbook_sessions s JOIN logbook_invites i ON s.invite_id=i.id WHERE i.role='owner' AND s.expires_at<=i.expires_at AND s.expires_at<=now()+interval '7 days'");
+   assert.equal(bounds.rows[0].n,1);
+   await fixture.pool.query('UPDATE logbook_invites SET revoked_at=now() WHERE id=$1',[fixture.owner.id]);
+   assert.equal((await request(fixture,'owner-login',{password})).status,401);
+   assert.equal((await request(fixture,'session',undefined,session)).status,401);
+   assert.equal((await request(fixture,'session',undefined,member)).status,200);
+   await fixture.pool.query("UPDATE logbook_invites SET revoked_at=NULL,expires_at=now()-interval '1 second' WHERE id=$1",[fixture.owner.id]);
+   assert.equal((await request(fixture,'owner-login',{password})).status,401);
+ }finally{await Promise.all([fixture.close(),disabled.close()]);}
+});

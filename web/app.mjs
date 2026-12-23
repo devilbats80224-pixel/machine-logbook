@@ -464,6 +464,13 @@ async function enterShared(pastedToken=null){
  }catch(e){
    get('gate-help').hidden=e.status!==401;
    if(paste)paste.hidden=e.status!==401;
+   const ownerPanel=get('owner-password-panel');
+   if(ownerPanel){
+     ownerPanel.hidden=true;
+     if(e.status===401)req('/api/owner-login').then(status=>{
+       if(!gate.hidden&&status?.enabled===true)ownerPanel.hidden=false;
+     }).catch(()=>{}); // An unavailable status check never hides invite access.
+   }
    get('gate-message').textContent=e.status!==401?'共用服務暫時無法使用，請稍候再試。':
       redeemed?'連結已確認，但這個瀏覽器沒有保留登入。請在 Safari 的一般分頁開啟後再貼一次。':
       token?'邀請連結已過期或停用，請向管理者索取新連結。':'請從管理者給你的邀請連結進入，不用建立帳號。';
@@ -485,6 +492,15 @@ if(shared){
    address.value='';
    submit.disabled=true;
    try{await enterShared(token);}finally{submit.disabled=false;}
+ });
+ const ownerForm=get('owner-password-form'), password=get('owner-password');
+ ownerForm?.addEventListener('submit',async e=>{
+   e.preventDefault();if(enteringShared)return;
+   const value=password.value, submit=ownerForm.querySelector('button');
+   password.value='';submit.disabled=true;enteringShared=true;
+   try{await req('/api/owner-login',{password:value});enteringShared=false;await enterShared();}
+   catch(error){get('gate-message').textContent=error.status===401||error.status===404?error.message:'管理者登入暫時無法使用，請稍候再試。';}
+   finally{enteringShared=false;submit.disabled=false;}
  });
  enterShared();
  // Reopening the original URL in an expired tab can be fragment-only navigation.
