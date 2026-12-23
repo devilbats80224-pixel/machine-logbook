@@ -464,7 +464,13 @@ async function enterShared(pastedToken=null){
  }catch(e){
    get('gate-help').hidden=e.status!==401;
    if(paste)paste.hidden=e.status!==401;
-   if(get('owner-password-panel'))get('owner-password-panel').hidden=e.status!==401;
+   const ownerPanel=get('owner-password-panel');
+   if(ownerPanel){
+     ownerPanel.hidden=true;
+     if(e.status===401)req('/api/owner-login').then(status=>{
+       if(!gate.hidden&&status?.enabled===true)ownerPanel.hidden=false;
+     }).catch(()=>{}); // An unavailable status check never hides invite access.
+   }
    get('gate-message').textContent=e.status!==401?'共用服務暫時無法使用，請稍候再試。':
       redeemed?'連結已確認，但這個瀏覽器沒有保留登入。請在 Safari 的一般分頁開啟後再貼一次。':
       token?'邀請連結已過期或停用，請向管理者索取新連結。':'請從管理者給你的邀請連結進入，不用建立帳號。';

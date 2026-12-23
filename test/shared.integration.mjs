@@ -518,6 +518,8 @@ test('optional owner password uses existing owner session and never changes invi
  const disabled=await setupShared();
  const request=(f,route,body,token,origin=f.origin)=>fetch(f.origin+'/api/shared/'+route,{method:body===undefined?'GET':'POST',headers:{...(body===undefined?{}:{Origin:origin,'Content-Type':'application/json'}),...(token?{Cookie:token}:{})},...(body===undefined?{}:{body:JSON.stringify(body)})});
  try{
+   assert.deepEqual(await (await request(disabled,'owner-login')).json(),{enabled:false});
+   assert.deepEqual(await (await request(fixture,'owner-login')).json(),{enabled:true});
    assert.equal((await request(disabled,'owner-login',{password})).status,404);
    assert.equal((await request(disabled,'redeem',{token:disabled.owner.token})).status,204);
    assert.equal((await request(fixture,'owner-login',{password:'B'.repeat(43)})).status,401);

@@ -45,6 +45,7 @@ export function buildHandler({store,origin,recordReadPilot=false,recordEpochPilo
      const target=new URL(req.url,origin), route=target.searchParams.get('route')||target.pathname.replace(/^\/api\/shared\//,'');
      if(!['POST','GET'].includes(req.method)){response(res,405,{error:'不支援的操作'});return;}
      if(req.method==='POST'&&req.headers.origin!==allowed)throw publicError(403,'請從機台日誌網址操作');
+     if(req.method==='GET'&&route==='owner-login'){response(res,200,{enabled:verifyOwnerPassword!==null});return;}
      if(req.method==='POST'&&route==='owner-login'){
        if(!verifyOwnerPassword)throw publicError(404,'尚未啟用管理者密碼，請使用原管理連結');
        const {password}=await parse(req);

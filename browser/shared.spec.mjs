@@ -21,6 +21,7 @@ test('two separate browser sessions share a record; outsider and revoked session
    const a=await anonymous.newPage();await a.goto(f.origin);
    await expect(a.getByText('請從管理者給你的邀請連結進入，不用建立帳號。')).toBeVisible();
    await expect(a.getByText('手機新增假紀錄',{exact:true})).toHaveCount(0);
+   await expect(a.getByText('管理者密碼登入',{exact:true})).toBeHidden();
    const v=await reader.newPage();await v.goto(f.origin+'/#invite='+f.viewer.token);
    await expect(v.getByText('手機新增假紀錄',{exact:true})).toBeVisible();
    await expect(v.getByRole('link',{name:'記一筆',exact:true})).toHaveCount(0);
