@@ -320,3 +320,23 @@ test('unconfirmed handoff draft survives refresh and filter changes before expli
    expect(stored.rows[0].doc.updates).toHaveLength(1);
  }finally{await p.close();await f.close();}
 });
+
+test('management password login on packaged phone page retains coworker invite workflow',async({browser})=>{
+ const {createHash}=await import('node:crypto'), password='A'.repeat(43);
+ const f=await setupShared({ownerPasswordHash:createHash('sha256').update(password).digest('hex')});
+ const contexts=await Promise.all([browser.newContext({viewport:{width:390,height:844},isMobile:true,hasTouch:true}),browser.newContext()]);
+ try{
+   const page=await contexts[0].newPage();await page.goto(f.origin);
+   await page.getByText('管理者密碼登入',{exact:true}).click();
+   const field=page.getByLabel('管理者密碼',{exact:true});
+   await field.fill('B'.repeat(43));await page.getByRole('button',{name:'管理者登入',exact:true}).click();
+   await expect(page.getByText('管理者密碼不正確或管理權限已到期')).toBeVisible();await expect(field).toHaveValue('');
+   await field.fill(password);await page.getByRole('button',{name:'管理者登入',exact:true}).click();
+   await expect(page.getByText('管理邀請連結',{exact:true})).toBeVisible();
+   expect(page.url()).toBe(f.origin+'/');
+   await page.reload();await expect(page.getByText('管理邀請連結',{exact:true})).toBeVisible();
+   const member=await contexts[1].newPage();await member.goto(f.origin+'/#invite='+f.editor.token);
+   await expect(member.getByRole('heading',{name:'查紀錄'})).toBeVisible();
+   await expect(member.getByText('管理邀請連結',{exact:true})).toHaveCount(0);
+ }finally{await Promise.all(contexts.map(c=>c.close()));await f.close();}
+});

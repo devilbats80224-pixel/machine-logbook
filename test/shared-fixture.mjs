@@ -5,7 +5,7 @@ import {readFileSync} from 'node:fs';
 import {createStore,migrate,migrateRecordEpochPilot} from '../shared/store.mjs';
 import {buildHandler} from '../shared/http.mjs';
 
-export async function setupShared({legacy=false,recordReadPilot=false,recordEpochPilot=false,recordHistoryPilot=false,recordFacetPagingPilot=false,migrateEpoch=recordEpochPilot,forbidFullList=false,beforeEpochRead,beforeFacetRead}={}){
+export async function setupShared({legacy=false,recordReadPilot=false,recordEpochPilot=false,recordHistoryPilot=false,recordFacetPagingPilot=false,migrateEpoch=recordEpochPilot,forbidFullList=false,beforeEpochRead,beforeFacetRead,ownerPasswordHash}={}){
  const uri=new URL(process.env.LOGBOOK_TEST_DATABASE_URL??'');
  if(uri.hostname!=='127.0.0.1'||uri.pathname!=='/logbook_ci'||uri.search)throw Error('integration tests need a disposable local logbook_ci PostgreSQL');
  const schema='test_'+randomUUID().replaceAll('-','');
@@ -36,7 +36,7 @@ export async function setupShared({legacy=false,recordReadPilot=false,recordEpoc
  if(forbidFullList)guardedStore.list=()=>{throw Error('Full-list route forbidden in bounded fixtures');};
  if(beforeEpochRead)guardedStore.epochSummaries=async (...args)=>{await beforeEpochRead(store);return store.epochSummaries(...args);};
  if(beforeFacetRead)guardedStore.pagedFacets=async (...args)=>{await beforeFacetRead(store);return store.pagedFacets(...args);};
- handler=buildHandler({store:guardedStore,origin,recordReadPilot,recordEpochPilot,recordHistoryPilot,recordFacetPagingPilot});
+ handler=buildHandler({store:guardedStore,origin,recordReadPilot,recordEpochPilot,recordHistoryPilot,recordFacetPagingPilot,ownerPasswordHash});
  return {pool,schema,owner,editor,viewer,origin,async close(){
    await new Promise(resolve=>server.close(resolve));
    await pool.end();await control.query('DROP SCHEMA '+schema+' CASCADE');await control.end();

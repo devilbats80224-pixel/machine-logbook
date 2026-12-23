@@ -1,4 +1,5 @@
 import {publicError,validToken} from './store.mjs';
+import {ownerPasswordVerifier} from './owner-password.mjs';
 const cookieName='__Host-logbook';
 const idRx='[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}';
 const detailRx=new RegExp('^records/('+idRx+')$');
@@ -27,7 +28,8 @@ async function parse(req){
  if(!body||typeof body!=='object'||Array.isArray(body)||Buffer.byteLength(JSON.stringify(body))>65536)throw publicError(400,'表單格式或長度不正確');
  return body;
 }
-export function buildHandler({store,origin,recordReadPilot=false,recordEpochPilot=false,recordHistoryPilot=false,recordFacetPagingPilot=false,recordPresentationPilot=false,recordPresentationRole}){
+export function buildHandler({store,origin,recordReadPilot=false,recordEpochPilot=false,recordHistoryPilot=false,recordFacetPagingPilot=false,recordPresentationPilot=false,recordPresentationRole,ownerPasswordHash}){
+ const verifyOwnerPassword=ownerPasswordVerifier(ownerPasswordHash);
  if(!origin)throw Error('未設定 LOGBOOK_ORIGIN');
  const allowed=new URL(origin).origin;
  const boundedReads=recordReadPilot===true;
@@ -43,6 +45,14 @@ export function buildHandler({store,origin,recordReadPilot=false,recordEpochPilo
      const target=new URL(req.url,origin), route=target.searchParams.get('route')||target.pathname.replace(/^\/api\/shared\//,'');
      if(!['POST','GET'].includes(req.method)){response(res,405,{error:'不支援的操作'});return;}
      if(req.method==='POST'&&req.headers.origin!==allowed)throw publicError(403,'請從機台日誌網址操作');
+     if(req.method==='POST'&&route==='owner-login'){
+       if(!verifyOwnerPassword)throw publicError(404,'尚未啟用管理者密碼，請使用原管理連結');
+       const {password}=await parse(req);
+       const data=verifyOwnerPassword(password)?await store.redeemOwner():null;
+       if(!data)throw publicError(401,'管理者密碼不正確或管理權限已到期');
+       setCookie(res,data.session,Math.max(0,Math.floor((new Date(data.expiresAt)-Date.now())/1000)));
+       response(res,204,null);return;
+     }
      if(req.method==='POST'&&route==='redeem'){
        const {token}=await parse(req);
        const data=validToken(token)?await store.redeem(token):null;
