@@ -45,3 +45,26 @@ test('actual local journal round trip retains structured names on reopen',async(
   assert.deepEqual(partItemsOf(loaded),saved.partItems);
  }finally{await stop();await rm(dir,{recursive:true,force:true});}
 });
+
+test('bounded SQL adapters retain separate partItems only in protected match/detail projections',async()=>{
+ const {listRecordSummaries}=await import('../shared/record-summaries.mjs');
+ const {protectedRecordHistory}=await import('../shared/protected-record-history.mjs');
+ const id='a1000000-0000-4000-8000-000000000042',session='synthetic-session';
+ const partItems=[{number:'',name:'名稱搜尋'}];
+ const summary={model:'SYN',machine:'TOOL',chamber:'A',type:'保養',shift:'未填',status:'待驗證',archived:false,partCount:1,actionCount:1,handoffCount:0,revisionCount:0};
+ const match={actions:['動作'],parts:[],partItems,updates:[]};
+ const list=await listRecordSummaries(async(sql,values)=>{
+   assert.match(sql,/'partItems',doc->'partItems'/);
+   assert.match(sql,/'partCount',CASE WHEN jsonb_typeof\(doc->'partItems'\)/);
+   assert.equal(values[0],session);
+   return {rows:[{allowed:true,current:true,stamp:'a'.repeat(64),id,summary,match,event_at:new Date(created),created_at:new Date(created),event_key:created,created_key:created}]};
+ },{q:'名稱搜尋'},{sessionHash:session,collectionScope:'synthetic'});
+ assert.deepEqual(list.items.map(x=>x.id),[id]);assert.equal(list.items[0].partCount,1);assert.equal('partItems' in list.items[0],false);
+ const detail=await protectedRecordHistory(async(sql,values)=>{
+   assert.match(sql,/CASE WHEN jsonb_typeof\(doc->'partItems'\)='array' THEN jsonb_build_object\('partItems',doc->'partItems'\)/);
+   assert.equal(values[0],session);
+   return {rows:[{allowed:true,stamp:'a'.repeat(64),detail:{id,partItems,parts:[],expectedRevision:0,handoffCount:0}}]};
+ },session,'synthetic',{id,archive:[],extraParameters:false,stream:[],cursor:[],kind:'detail'});
+ assert.deepEqual(detail.partItems,partItems);
+ assert.deepEqual(detail.historyLinks,{revision:null,handoff:null});
+});

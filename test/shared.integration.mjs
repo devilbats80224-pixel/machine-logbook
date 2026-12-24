@@ -547,3 +547,44 @@ test('optional owner password uses existing owner session and never changes invi
    assert.equal((await request(fixture,'owner-login',{password})).status,401);
  }finally{await Promise.all([fixture.close(),disabled.close()]);}
 });
+
+test('bounded authenticated summaries and history preserve separate consumable names without exposing rows in list',async()=>{
+ const f=await setupShared({recordReadPilot:true,recordEpochPilot:true,recordHistoryPilot:true,recordFacetPagingPilot:true,forbidFullList:true});
+ try{
+  const request=(cookie)=>(path,{method='GET',body}={})=>fetch(f.origin+'/api/shared/'+path,{method,
+   headers:{...(body===undefined?{}:{Origin:f.origin,'Content-Type':'application/json'}),...(cookie?{Cookie:cookie}:{})},
+   ...(body===undefined?{}:{body:JSON.stringify(body)})});
+  const redemption=await request()('redeem',{method:'POST',body:{token:f.editor.token}});
+  assert.equal(redemption.status,204);
+  const fetchEditor=request(redemption.headers.get('set-cookie').split(';')[0]);
+  const partItems=[{number:'SYN-42',name:'合成密封件'},{number:'',name:'合成專屬無塵布'}];
+  const create=await fetchEditor('records',{method:'POST',body:{model:'SYN-Parts',machine:'SYN-Name-42',chamber:'A',type:'換件',actions:['合成操作'],partItems}});
+  assert.equal(create.status,201);const row=await create.json();assert.deepEqual(row.parts,['SYN-42']);
+  const criteria={q:'合成專屬無塵布',archive:false,model:'SYN-Parts',pageSize:10};
+  assert.equal((await request()('record-summaries',{method:'POST',body:criteria})).status,401);
+  assert.equal((await request()('records/'+row.id)).status,401);
+  const list=await fetchEditor('record-summaries',{method:'POST',body:criteria});
+  assert.equal(list.status,200);assert.match(list.headers.get('cache-control'),/private, no-store/);
+  const result=await list.json();assert.deepEqual(result.items.map(x=>x.id),[row.id]);
+  assert.equal(result.items[0].partCount,2);assert.equal(result.items[0].actionCount,1);
+  assert.equal(result.items[0].handoffCount,0);assert.equal(result.items[0].revisionCount,0);
+  for(const x of ['partItems','parts','actions','updates','revisions','doc'])assert.equal(Object.hasOwn(result.items[0],x),false);
+  const detail=await (await fetchEditor('records/'+row.id)).json();
+  assert.deepEqual(detail.partItems,partItems);assert.deepEqual(detail.parts,['SYN-42']);
+  assert.equal(detail.expectedRevision,0);assert.equal(detail.handoffCount,0);
+  const edited=[{number:'SYN-42',name:'更正密封件'},{number:'',name:'合成專屬無塵布'}];
+  const change=await fetchEditor('records/'+row.id+'/edit',{method:'POST',body:{...row,expectedRevision:0,partItems:edited}});
+  assert.equal(change.status,201);
+  const after=await (await fetchEditor('records/'+row.id)).json();
+  assert.deepEqual(after.partItems,edited);assert.equal(after.expectedRevision,1);
+  const cursor=after.historyLinks.revision;assert.ok(cursor);
+  const history=await fetchEditor('records/'+row.id+'/history?kind=revision&cursor='+encodeURIComponent(cursor));
+  assert.equal(history.status,200);const previous=(await history.json()).items[0].entry.previous;
+  assert.deepEqual(previous.partItems,partItems);assert.deepEqual(previous.parts,['SYN-42']);
+  // Independent read-only invite sees exact bounded detail, cannot mutate.
+  const viewer=await request()('redeem',{method:'POST',body:{token:f.viewer.token}});
+  assert.equal(viewer.status,204);const fetchViewer=request(viewer.headers.get('set-cookie').split(';')[0]);
+  assert.deepEqual((await (await fetchViewer('records/'+row.id)).json()).partItems,edited);
+  assert.equal((await fetchViewer('records/'+row.id+'/edit',{method:'POST',body:{...row,expectedRevision:1,partItems:edited}})).status,403);
+ }finally{await f.close();}
+});
