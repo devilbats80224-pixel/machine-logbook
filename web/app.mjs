@@ -1,4 +1,4 @@
-import {models,chambers,types,shifts,statuses,taipeiInput,search,record,followup,canonical,change,applyChange,seed,inviteTokenFromPastedLink,openSharedRecordView} from './core.mjs';
+import {models,chambers,types,shifts,statuses,taipeiInput,search,partItemsOf,record,followup,canonical,change,applyChange,seed,inviteTokenFromPastedLink,openSharedRecordView} from './core.mjs';
 const el=(tag,text)=>{const node=document.createElement(tag);if(text!==undefined)node.textContent=text;return node;};
 const get=id=>document.getElementById(id);
 const shared=!!document.querySelector('meta[name="logbook-mode"][content="shared"]');
@@ -75,13 +75,18 @@ function addRow(group,value='',focus=false){
  const target=get(group);
  if(target.children.length>=30){toast('每組最多 30 格');return;}
  const row=el('div'), w=input(group,'',group==='actions'?600:80,false), field=w.querySelector('input');
- row.className='field-row';const caption=el('span');caption.className='field-caption';w.prepend(caption);field.value=value;field.placeholder=group==='actions'?'例：更換密封件':'例：DEMO-OR-042';
+ row.className='field-row';const caption=el('span');caption.className='field-caption';w.prepend(caption);field.value=group==='parts'&&typeof value==='object'?value.number:value;field.placeholder=group==='actions'?'例：更換密封件':'例：DEMO-OR-042';
  const remove=el('button','移除');remove.type='button';remove.className='quiet';
- remove.onclick=()=>{if(target.children.length===1)field.value='';else row.remove();rowLabels(group);};
- row.append(w,remove);target.append(row);rowLabels(group);if(focus)field.focus();
+ let material;
+ if(group==='parts'){
+   material=input('partName','耗材名稱',120,false);
+   const n=material.querySelector('input');n.value=typeof value==='object'?value.name:'';n.placeholder='例：密封件';
+ }
+ remove.onclick=()=>{if(target.children.length===1){field.value='';if(material)material.querySelector('input').value='';}else row.remove();rowLabels(group);};
+ row.append(w);if(material)row.append(material);row.append(remove);target.append(row);rowLabels(group);if(focus)field.focus();
 }
 function formRows(r){
- for(const group of ['actions','parts']){get(group).replaceChildren();const values=r?.[group];(values?.length?values:['']).forEach(v=>addRow(group,v));}
+ for(const group of ['actions','parts']){get(group).replaceChildren();const values=group==='parts'?partItemsOf(r):r?.[group];(values?.length?values:['']).forEach(v=>addRow(group,v));}
 }
 function finishEditing(r=null){
  editing=r; const editingNow=!!r;
@@ -288,7 +293,7 @@ function eventCard(r){
    const logged=el('time','登錄 '+format(r.created)+' · '+r.actor);logged.dateTime=r.created;
    const times=el('p');times.className='event-times';times.append(time,logged);
    art.append(meta,times);
-   for(const [label,entries,tag] of [['動作',r.actions,'ol'],['料號',r.parts,'ul']]){
+   for(const [label,entries,tag] of [['動作',r.actions,'ol'],['料號／耗材名稱',partItemsOf(r).map(x=>[x.number,x.name].filter(Boolean).join(' · ')),'ul']]){
      if(!entries.length)continue;
      const items=el(tag);items.className='timeline-items';
      entries.forEach(value=>items.append(el('li',value)));art.append(el('strong',label),items);
@@ -314,7 +319,7 @@ function eventCard(r){
      const changes=el('ol');changes.className='updates';
      r.revisions.forEach(v=>{
        const li=el('li',format(v.at)+' · '+v.actor+' · '+({edit:'編輯',archive:'刪除',restore:'還原'}[v.kind]));
-       if(v.previous)li.append(el('p','更正前：'+v.previous.model+' / '+v.previous.machine+' / Chamber '+v.previous.chamber+' / '+v.previous.type+' / '+v.previous.shift+' / 事件 '+format(v.previous.eventAt??r.created)+'；動作：'+v.previous.actions.join('、')+'；料號：'+(v.previous.parts.join('、')||'無')));
+       if(v.previous)li.append(el('p','更正前：'+v.previous.model+' / '+v.previous.machine+' / Chamber '+v.previous.chamber+' / '+v.previous.type+' / '+v.previous.shift+' / 事件 '+format(v.previous.eventAt??r.created)+'；動作：'+v.previous.actions.join('、')+'；料號：'+(partItemsOf(v.previous).map(x=>[x.number,x.name].filter(Boolean).join(' · ')).join('、')||'無')));
        changes.append(li);
      });
      details.append(changes);art.append(details);
@@ -359,6 +364,7 @@ function reviseLocal(r,kind,data){
 get('entry').addEventListener('submit',async e=>{
  e.preventDefault();if(online&&recordMutationBlocked())return;const form=e.currentTarget, button=get('save-entry');button.disabled=true;
  const fields=new FormData(form);const data={...Object.fromEntries(fields),actions:fields.getAll('actions'),parts:fields.getAll('parts'),eventAt:fields.get('eventDate')+'T'+fields.get('eventClock')};
+ const names=fields.getAll('partName');data.partItems=data.parts.map((number,i)=>({number,name:names[i]??''}));delete data.partName;
  delete data.eventDate;delete data.eventClock;
  if(data.chamber===newChamberOption){
     const typed=(data.newChamber??'').trim();

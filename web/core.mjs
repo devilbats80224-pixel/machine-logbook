@@ -13,7 +13,7 @@ export function search(records, filters = {}) {
     const day=taipeiInput(r.eventAt??r.created).slice(0,10);
     return (!filters.dateFrom||day>=filters.dateFrom)&&(!filters.dateTo||day<=filters.dateTo);
   }).filter(r => {
-    const fields = [r.model,r.machine,r.chamber,r.type,r.status,r.shift,...(r.parts??[]),...(r.actions??[]),...r.updates.map(v=>v.note)].map(norm);
+    const fields = [r.model,r.machine,r.chamber,r.type,r.status,r.shift,...(r.parts??[]),...partItemsOf(r).map(x=>x.name),...(r.actions??[]),...r.updates.map(v=>v.note)].map(norm);
     return tokens.every(t => (concepts.find(g => g.some(s => norm(t)===norm(s))) || [t]).some(word=>fields.some(v=>v.includes(norm(word)))));
   }).sort((a,b) => (b.eventAt??b.created).localeCompare(a.eventAt??a.created)||b.created.localeCompare(a.created));
 }
@@ -38,10 +38,32 @@ function actualEventTime(v,fallback){
   if(/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\.\d{3}Z$/.test(v)&&Number.isFinite(Date.parse(v))&&new Date(v).toISOString()===v)return v;
   throw Error('請輸入有效的事件時間');
 }
+export function partItemsOf(r){
+ return Array.isArray(r?.partItems)?r.partItems:(r?.parts??(r?.part?[r.part]:[])).map(number=>({number,name:''}));
+}
+function materialFields(input,existing){
+ const old=rowList(input.parts ?? [input.part ?? ''],80,0);
+ if(Object.hasOwn(input,'partItems')){
+   if(!Array.isArray(input.partItems)||input.partItems.length>30)throw Error('一筆最多可填 30 格');
+   const partItems=input.partItems.map(row=>{
+      if(!row||typeof row!=='object'||Object.keys(row).sort().join(',')!=='name,number')throw Error('請檢查料號與耗材名稱');
+      return {number:line(row.number,80),name:line(row.name,120)};
+   }).filter(x=>x.number||x.name);
+   return {parts:partItems.map(x=>x.number).filter(Boolean),partItems};
+ }
+ if(Array.isArray(existing?.partItems)){
+   if(JSON.stringify(old)!==JSON.stringify(existing.parts)){
+     if(existing.partItems.some(x=>x.name))throw Error('此紀錄有獨立耗材名稱，請重新開啟最新版編輯。');
+     return {parts:old,partItems:old.map(number=>({number,name:''}))};
+   }
+   return {parts:old,partItems:partItemsOf(existing)};
+ }
+ return {parts:old};
+}
 function fields(input,existing) {
   return {eventAt:actualEventTime(input.eventAt,existing?.eventAt),shift:select(shifts,input.shift??existing?.shift??'未填'),model:line(input.model ?? existing?.model ?? '未分類',60,1),
     machine:line(input.machine,60,1),chamber:line(input.chamber,48,1),type:select(types,input.type),
-    parts:rowList(input.parts ?? [input.part ?? ''],80,0),
+    ...materialFields(input,existing),
     actions:rowList(input.actions ?? [input.action ?? ''],600,1)};
 }
 export function canonical(r) {

@@ -341,3 +341,36 @@ test('management password login on packaged phone page retains coworker invite w
    await expect(member.getByText('管理邀請連結',{exact:true})).toHaveCount(0);
  }finally{await Promise.all(contexts.map(c=>c.close()));await f.close();}
 });
+
+test('packaged phone and independent reader retain separate consumable names and part numbers',async({browser})=>{
+ const f=await setupShared();
+ const contexts=await Promise.all([browser.newContext({viewport:{width:390,height:844},isMobile:true,hasTouch:true}),browser.newContext()]);
+ try{
+   const [w,v]=await Promise.all(contexts.map(c=>c.newPage()));
+   await w.goto(f.origin+'/#invite='+f.editor.token);
+   await w.getByRole('link',{name:'記一筆',exact:true}).click();
+   await w.getByLabel('機型',{exact:true}).fill('DEMO-FAMILY');
+   await w.locator('#entry').getByLabel('Tool ID',{exact:true}).fill('NAME-TEST');
+   await w.getByLabel('Action 1',{exact:true}).fill('測試耗材');
+   await w.getByLabel('料號 1',{exact:true}).fill('TEST-042');
+   await w.getByLabel('耗材名稱',{exact:true}).fill('示範密封件');
+   await w.getByRole('button',{name:'＋ 新增料號',exact:true}).click();
+   await w.getByLabel('耗材名稱',{exact:true}).nth(1).fill('示範無塵布');
+   await w.getByRole('button',{name:'儲存紀錄'}).click();
+   await expect(w.getByText('TEST-042 · 示範密封件',{exact:true})).toBeVisible();
+   await expect(w.getByText('示範無塵布',{exact:true})).toBeVisible();
+   await w.getByRole('button',{name:'編輯',exact:true}).click();
+   await expect(w.getByLabel('料號 1',{exact:true})).toHaveValue('TEST-042');
+   await expect(w.getByLabel('耗材名稱',{exact:true}).first()).toHaveValue('示範密封件');
+   await w.getByLabel('耗材名稱',{exact:true}).first().fill('更新密封件');
+   await w.getByRole('button',{name:'儲存更正'}).click();
+   await expect(w.getByText('TEST-042 · 更新密封件',{exact:true})).toBeVisible();
+   await v.goto(f.origin+'/#invite='+f.viewer.token);
+   await expect(v.getByText('TEST-042 · 更新密封件',{exact:true})).toBeVisible();
+   await expect(v.getByText('示範無塵布',{exact:true})).toBeVisible();
+   const {rows}=await f.pool.query("SELECT doc FROM logbook_records WHERE doc->>'machine'='NAME-TEST'");
+   expect(rows).toHaveLength(1);
+   expect(rows[0].doc.parts).toEqual(['TEST-042']);
+   expect(rows[0].doc.partItems).toEqual([{number:'TEST-042',name:'更新密封件'},{number:'',name:'示範無塵布'}]);
+ }finally{await Promise.all(contexts.map(c=>c.close()));await f.close();}
+});

@@ -64,10 +64,10 @@ const archived="COALESCE((doc->>'archived')::boolean,false)";
 const countExpr=(array,legacy)=>`CASE WHEN jsonb_typeof(doc->'${array}')='array' THEN jsonb_array_length(doc->'${array}') ${legacy?`WHEN NULLIF(doc->>'${legacy}','') IS NOT NULL THEN 1`:''} ELSE 0 END`;
 const textFields=Object.entries(facets).map(([k,sql])=>`'${k}',${sql}`).join(',');
 const summary=`jsonb_build_object(${textFields},'archived',${archived},'actor',doc->>'actor',
- 'actionCount',${countExpr('actions','action')},'partCount',${countExpr('parts','part')},
+ 'actionCount',${countExpr('actions','action')},'partCount',CASE WHEN jsonb_typeof(doc->'partItems')='array' THEN jsonb_array_length(doc->'partItems') ELSE ${countExpr('parts','part')} END,
  'handoffCount',${countExpr('updates')},'revisionCount',${countExpr('revisions')})`;
 const legacyArray=(arr,name)=>`COALESCE(NULLIF(doc->'${arr}','null'::jsonb),CASE WHEN NULLIF(doc->>'${name}','') IS NOT NULL THEN jsonb_build_array(doc->>'${name}') ELSE '[]'::jsonb END)`;
-const searchOnly=`jsonb_build_object('actions',${legacyArray('actions','action')},'parts',${legacyArray('parts','part')},
+const searchOnly=`jsonb_build_object('actions',${legacyArray('actions','action')},'parts',${legacyArray('parts','part')},'partItems',doc->'partItems',
  'updates',COALESCE((SELECT jsonb_agg(jsonb_build_object('note',value->>'note')) FROM jsonb_array_elements(COALESCE(NULLIF(doc->'updates','null'::jsonb),'[]'::jsonb))),'[]'::jsonb))`;
 
 export async function listRecordSummaries(query,input,{sessionHash=null,collectionScope=''}={}){

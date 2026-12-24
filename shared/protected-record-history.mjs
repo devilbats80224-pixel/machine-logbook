@@ -31,7 +31,7 @@ const header=`jsonb_build_object('id',id,'created',COALESCE(doc->'created',to_js
  'shift',COALESCE(doc->>'shift','未填'),'status',doc->'status','archived',$2::boolean,
  'actions',${listField('actions','action')},'parts',${listField('parts','part')},
  'expectedRevision',jsonb_array_length(${listField('revisions')}),
- 'handoffCount',jsonb_array_length(${listField('updates')}))`;
+ 'handoffCount',jsonb_array_length(${listField('updates')})) || CASE WHEN jsonb_typeof(doc->'partItems')='array' THEN jsonb_build_object('partItems',doc->'partItems') ELSE '{}'::jsonb END`;
 
 export async function protectedRecordHistory(query,sessionHash,scope,input){
  if(!sessionHash)throw unauthorized();
