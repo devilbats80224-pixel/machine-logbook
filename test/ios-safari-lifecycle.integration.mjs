@@ -147,7 +147,7 @@ try{
  const portalOrigin='https://localhost:'+await listen(portalServer,hostAddress);
  const portal=portalOrigin+'/LYWU/';
 
- phase='open real Safari on the pinned iPhone simulator';
+ phase='create real Safari WebDriver session on the pinned iPhone simulator';
  const started=await webdriver('POST','/session',{capabilities:{alwaysMatch:{
   browserName:'safari',platformName:'iOS','safari:useSimulator':true,'safari:deviceUDID':udid,
   unhandledPromptBehavior:'ignore'
@@ -155,7 +155,9 @@ try{
  session=started.sessionId;
  assert.ok(session,'SafariDriver did not return a session ID');
  assert.equal(started.capabilities?.platformName?.toLowerCase(),'ios','Expected iOS WebDriver session, not desktop host');
+ phase='navigate the real iPhone Safari session to the synthetic portal';
  await go(portal);
+ phase='verify the real iPhone Safari user agent';
  assert.match(await page('return navigator.userAgent;'),/iPhone.*Mobile.*Safari/iu);
  phase='native input control on a minimal disclosure independent of the app';
  await go(portalOrigin+'/input-probe');

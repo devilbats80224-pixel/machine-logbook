@@ -1,7 +1,7 @@
 import {mountContractSummaryView} from './summary-contract.mjs';
 import {bindRecordLifecycle,readRecordLifecycleState} from './bounded-record-lifecycle.mjs';
 import {bindEditorSubmission} from './bound-editor.mjs';
-import {statuses} from './core.mjs';
+import {statuses,partItemsOf} from './core.mjs';
 
 const capabilities={protectedSummaries:true,collectionEpoch:true,protectedDetail:true,
  protectedHistory:true,pagedFacets:true,sameOriginRecordWrites:true,draftReconciliation:true};
@@ -82,7 +82,7 @@ export function mountPagedViewer({get,req,readFilters,modelChoices,setModel,role
   capabilities,role,request,
   showRecord:value=>{
    current=value;actions.replaceChildren();
-   info.textContent=value?[value.record.machine,...value.record.actions,...value.record.parts].join(' · '):'';
+   info.textContent=value?[value.record.machine,...value.record.actions,...partItemsOf(value.record).map(x=>[x.number,x.name].filter(Boolean).join(' · '))].join(' · '):'';
    historyButtons.forEach((b,i)=>{b.hidden=!value?.record.historyLinks?.[i===0?'handoff':'revision'];});
    if(value?.kind!=='edit'&&!pending)onEdit(null);
    if(pending){appendRecovery();return;}
