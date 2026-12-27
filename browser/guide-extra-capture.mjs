@@ -7,12 +7,13 @@ import {join} from 'node:path';
 const out=process.env.SOP_CAPTURE_DIR;if(!out)throw Error('Specify isolated hosted screenshot directory');await mkdir(out,{recursive:true});assert.deepEqual(await readdir(out),[]);
 const H=b=>createHash('sha256').update(b).digest('hex'),captures=[],source={html:H(await readFile('dist/shared/index.html')),app:H(await readFile('dist/shared/app.mjs')),css:H(await readFile('dist/shared/style.css'))};
 for(const mobile of [false,true]){
- const mode=mobile?'mobile':'desktop',f=await setupShared();let browser,context,visitor;
+ const mode=mobile?'mobile':'desktop',f=await setupShared();let browser,context,visitor,phase="browser-boot";
  try{
   browser=await (mobile?webkit:chromium).launch();const opts={...mobile?devices['iPhone 13']:{viewport:{width:1280,height:840}},serviceWorkers:'block'};
   context=await browser.newContext(opts);visitor=await browser.newContext(opts);let outward=0;const errors=[];
   for(const c of [context,visitor])await c.route(/^https?:/,r=>{if(r.request().url().startsWith(f.origin+'/'))return r.continue();outward++;return r.abort();});
   const p=await context.newPage();p.on('pageerror',e=>errors.push(e.name));const reader=await visitor.newPage();reader.on('pageerror',e=>errors.push(e.name));
+  phase="owner-session";
   await p.goto(f.origin+'/#invite='+f.owner.token);await expect(p.getByRole('heading',{name:'查紀錄'})).toBeVisible();assert.equal(p.url(),f.origin+'/');
   async function shot(file,target,label){
    await target.scrollIntoViewIfNeeded();let b=await target.boundingBox(),v=p.viewportSize();assert.ok(b&&v);
@@ -21,23 +22,33 @@ for(const mobile of [false,true]){
    await p.evaluate(({b,label})=>{const box=document.createElement('div');box.id='guide-callout';Object.assign(box.style,{position:'fixed',zIndex:'2147483647',pointerEvents:'none',boxSizing:'border-box',border:'3px solid #c92026',borderRadius:'6px',left:Math.max(0,b.x-2)+'px',top:Math.max(0,b.y-2)+'px',width:(b.width+4)+'px',height:(b.height+4)+'px'});const tag=document.createElement('span');Object.assign(tag.style,{position:'absolute',left:'0',top:b.y<28?'0px':'-22px',background:'#c92026',color:'#fff',font:'bold 12px sans-serif',padding:'2px 4px',whiteSpace:'nowrap'});tag.textContent=label;box.append(tag);document.body.append(box);},{b,label});
    const name=file+'-'+mode+'.png',png=await p.screenshot({scale:'css',animations:'disabled'});await p.evaluate(()=>document.getElementById('guide-callout')?.remove());assert.ok(png.length>9000);await writeFile(join(out,name),png,{flag:'wx'});captures.push({name,sha256:H(png),bytes:png.length,dimensions:[png.readUInt32BE(16),png.readUInt32BE(20)],mode});
   }
+  phase="record-create";
   await p.getByRole('link',{name:'記一筆',exact:true}).click();await p.getByLabel('機型',{exact:true}).fill('DEMO-FAMILY');await p.locator('#entry').getByLabel('Tool ID',{exact:true}).fill('DEMO-EDIT');await p.getByLabel('Action 1',{exact:true}).fill('合成測試：待編輯紀錄');await p.getByRole('button',{name:'儲存紀錄'}).click();await expect(p.getByText('合成測試：待編輯紀錄',{exact:true})).toBeVisible();
+  phase="record-edit";
   const row=p.locator('.event').filter({hasText:'DEMO-EDIT'});const edit=row.getByRole('button',{name:'編輯',exact:true});await shot('05-edit',edit,'⑤ 編輯紀錄');await edit.click();await expect(p.getByRole('heading',{name:'編輯紀錄'})).toBeVisible();
   await p.getByLabel('Action 1',{exact:true}).fill('合成測試：已修改紀錄');await p.evaluate(()=>document.activeElement?.blur());const save=p.getByRole('button',{name:'儲存紀錄'});await shot('05-save-edit',save,'⑤ 儲存更正');await save.click();await expect(p.getByText('合成測試：已修改紀錄',{exact:true})).toBeVisible();
+  phase="record-archive";
   const del=row.getByRole('button',{name:'刪除',exact:true});await shot('06-delete',del,'⑥ 刪除（可還原）');p.once('dialog',d=>d.accept());await del.click();await expect(row).toHaveCount(0);
+  phase="record-restore";
   await p.locator('#archived').click();await expect(row).toBeVisible();const restore=row.getByRole('button',{name:'還原',exact:true});await shot('06-restore',restore,'⑥ 已刪除可還原');await restore.click();await expect(row).toHaveCount(0);await p.locator('#archived').click();await expect(row).toBeVisible();
+  phase="invite-manager";
   const manage=p.getByText('管理邀請連結',{exact:true});await shot('07-manage',manage,'⑦ 管理邀請連結');await manage.click();await p.getByLabel('對象或用途').fill('合成教學唯讀');await p.getByLabel('權限').selectOption('viewer');await p.getByLabel('有效時間').selectOption('unlimited');await p.evaluate(()=>document.activeElement?.blur());
+  phase="invite-create";
   const create=p.getByRole('button',{name:'產生邀請連結'});await shot('07-create',create,'⑦ 產生邀請連結');await create.click();
   // Credential is never present in pixels or logs. Use native password mask
   // solely during the genuine screenshot; actual synthetic link still tested.
+  phase="invite-mask";
   const field=p.getByLabel('只顯示這次，請複製後傳給對方'),link=await field.inputValue();assert.ok(link.startsWith(f.origin+'/#invite='));await field.evaluate(el=>el.type='password');await assert.equal(await field.getAttribute('type'),'password');
   await shot('07-copy',p.getByRole('button',{name:'複製',exact:true}),'⑦ 複製（連結已遮蔽）');await field.evaluate(el=>el.type='text');
+  phase="viewer-redeem";
   await reader.goto(link);await expect(reader.getByRole('heading',{name:'查紀錄'})).toBeVisible();assert.equal(reader.url(),f.origin+'/');await expect(reader.getByRole('button',{name:'編輯',exact:true})).toHaveCount(0);
   // Reload removes the one-time invitation value from the owner screen.
+  phase="invite-reopen";
   await p.reload();await p.getByText('管理邀請連結',{exact:true}).click();const invited=p.locator('.invite-manager li').filter({hasText:'合成教學唯讀'});await expect(invited).toContainText('不限期');await expect(p.getByLabel('只顯示這次，請複製後傳給對方')).toHaveCount(0);
+  phase="invite-revoke";
   const revoke=invited.getByRole('button',{name:'停用'});await shot('07-revoke',revoke,'⑦ 停用邀請');p.once('dialog',d=>d.accept());await revoke.click();await expect(invited).toContainText('已停用');await reader.reload();await expect(reader.getByText('請從管理者給你的邀請連結進入，不用建立帳號。')).toBeVisible();
   assert.equal(outward,0);assert.deepEqual(errors,[]);
- } finally{await context?.close();await visitor?.close();await browser?.close();await f.close();}
+ } catch(error){throw Error("Synthetic actual guide "+mode+" first held stage "+phase+" ("+error.name+")");} finally{await context?.close();await visitor?.close();await browser?.close();await f.close();}
 }
 await writeFile(join(out,'capture.json'),JSON.stringify({schema:'logbook-synthetic-edit-and-invitation-guide-v1',source,commit:process.env.GITHUB_SHA,physicalPhone:false,syntheticOnly:true,credentialRedacted:true,actualEditArchiveRestore:true,actualInviteRevoked:true,outwardRequests:0,errors:0,captures},null,2)+'\n',{flag:'wx'});
 console.log(JSON.stringify({captures:captures.length,syntheticOnly:true,credentialRedacted:true,actualEditArchiveRestore:true,actualInviteRevoked:true}));
