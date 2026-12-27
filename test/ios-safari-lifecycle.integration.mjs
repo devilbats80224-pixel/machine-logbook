@@ -1,4 +1,6 @@
 import assert from 'node:assert/strict';
+import {execFileSync} from 'node:child_process';
+import {startNativeSafariSession} from './native-safari-session-recovery.mjs';
 import {createServer} from 'node:https';
 import {readFile} from 'node:fs/promises';
 import {basename,join} from 'node:path';
@@ -148,10 +150,21 @@ try{
  const portal=portalOrigin+'/LYWU/';
 
  phase='create real Safari WebDriver session on the pinned iPhone simulator';
- const started=await webdriver('POST','/session',{capabilities:{alwaysMatch:{
-  browserName:'safari',platformName:'iOS','safari:useSimulator':true,'safari:deviceUDID':udid,
-  unhandledPromptBehavior:'ignore'
- }}});
+ const started=await startNativeSafariSession({
+  start:()=>webdriver('POST','/session',{capabilities:{alwaysMatch:{
+   browserName:'safari',platformName:'iOS','safari:useSimulator':true,'safari:deviceUDID':udid,
+   unhandledPromptBehavior:'ignore'
+  }}}),
+  status:()=>webdriver('GET','/status'),
+  relaunch:async()=>{
+   // Only the pinned disposable hosted simulator already validated above.
+   // Do not recover a test/session after a successful session creation.
+   assert.equal(session,undefined);
+   execFileSync('xcrun',['simctl','launch','--terminate-running-process',udid,'com.apple.mobilesafari'],{timeout:15000,stdio:'ignore'});
+   await delay(1500);
+   console.log('Native Safari fixture: recovered exact simulator startup once; every original lifecycle assertion remains required.');
+  }
+ });
  session=started.sessionId;
  assert.ok(session,'SafariDriver did not return a session ID');
  assert.equal(started.capabilities?.platformName?.toLowerCase(),'ios','Expected iOS WebDriver session, not desktop host');

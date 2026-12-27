@@ -133,3 +133,35 @@ jobs:
           echo 'Expected: pinned iPhone simulator, real Safari, test-only PG17 and HTTPS, portal reentry, renewal and scoped admin revocation.' >> "$GITHUB_STEP_SUMMARY"
           if [ -s ios-safari.log ]; then tail -n 35 ios-safari.log >> "$GITHUB_STEP_SUMMARY"
           else echo 'No lifecycle output: see the first failed build or setup step. A runner failure is not a test pass.' >> "$GITHUB_STEP_SUMMARY"; fi
+
+  sop-mobile-capture:
+    name: Illustrated SOP iPhone WebKit synthetic capture
+    if: github.event_name == 'pull_request' && github.head_ref == 'docs/illustrated-operation-sop'
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - name: Build exact synthetic demo and WebKit
+        run: |
+          npm ci
+          npm run build
+          npx playwright install --with-deps webkit
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq fonts-noto-cjk
+      - name: Actual five mobile SOP screenshots
+        env:
+          SOP_CAPTURE_DIR: ${{ runner.temp }}/logbook-sop-mobile
+        run: node browser/guide-mobile-capture.mjs
+      - uses: actions/upload-artifact@v4
+        with:
+          name: machine-logbook-sop-mobile
+          path: ${{ runner.temp }}/logbook-sop-mobile
+          if-no-files-found: error
+          retention-days: 2
+      - name: Summarize first evidenced SOP capture failure
+        if: failure()
+        run: |
+          echo 'Expected: exact unchanged synthetic app, five red-boxed mobile screenshots, zero external requests. Actual: inspect first red capture or dependency step; no screenshot claim on failure.' >> "$GITHUB_STEP_SUMMARY"

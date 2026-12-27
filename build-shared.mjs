@@ -10,3 +10,6 @@ let html=readFileSync('web/index.html','utf8')
  .replace('只用假資料試填。這個預覽的新增紀錄只留在目前瀏覽器。','共用紀錄會儲存到這個機台日誌的資料庫。')
  .replace('機台日誌 · 示範版 · 請勿輸入真實機台或人員資料','機台日誌 · 邀請連結共用');
 writeFileSync(dst+'/index.html',html);
+
+import {buildIllustratedGuide} from './scripts/illustrated-sop.mjs';
+buildIllustratedGuide('illustrated-sop',dst+'/sop');

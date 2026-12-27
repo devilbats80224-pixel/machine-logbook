@@ -1,0 +1,29 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {readFileSync,mkdtempSync,rmSync,symlinkSync,mkdirSync} from 'node:fs';
+import {join} from 'node:path';
+import {guideFiles,verifyGuideContents,buildIllustratedGuide} from '../scripts/illustrated-sop.mjs';
+test('illustrated guide exact actual synthetic screenshot custody; missing/changed assets fail',()=>{
+ const files=new Map(guideFiles.map(name=>[name,readFileSync(new URL('../illustrated-sop/'+name,import.meta.url))]));
+ const receipt=JSON.parse(readFileSync(new URL('../illustrated-sop/capture.json',import.meta.url),'utf8'));
+ assert.equal(verifyGuideContents(files,receipt),true);
+ assert.throws(()=>verifyGuideContents(files,{...receipt,extra:{...receipt.extra,credentialRedacted:false}}),/extra capture receipt/);
+ assert.throws(()=>verifyGuideContents(files,{...receipt,extra:{...receipt.extra,replacement:{...receipt.extra.replacement,only:null}}}),/extra capture receipt/);
+ const altered=new Map(files),html=altered.get('index.html');altered.set('index.html',Buffer.from(html.toString().replaceAll('手機操作：','iPhone 操作')));
+ assert.throws(()=>verifyGuideContents(altered,receipt),/readable desktop and mobile labels/);
+
+ const changed=new Map(files),name=guideFiles.find(x=>x.endsWith('.png')),b=Buffer.from(changed.get(name));b[b.length-1]^=1;changed.set(name,b);
+ assert.throws(()=>verifyGuideContents(changed,receipt),/screenshot mismatch/);
+ const mobileName=guideFiles.find(x=>x.endsWith("-mobile.png"));const mobileMissing=new Map(files);mobileMissing.delete(mobileName);assert.throws(()=>verifyGuideContents(mobileMissing,receipt),/exact assets/);
+ assert.throws(()=>verifyGuideContents(files,{...receipt,mobile:{...receipt.mobile,physicalIphone:true}}),/mobile capture receipt/);
+ const absent=new Map(files);absent.delete(name);assert.throws(()=>verifyGuideContents(absent,receipt),/exact assets/);
+ assert.throws(()=>verifyGuideContents(files,{...receipt,outwardRequests:1}),/capture receipt/);
+});
+
+test('guide refuses symlink destination before copying',()=>{
+ const root=mkdtempSync(join(process.cwd(),'.sop-package-test-'));
+ try{
+  const target=join(root,'actual');mkdirSync(target);const link=join(root,'linked');symlinkSync(target,link,'dir');
+  assert.throws(()=>buildIllustratedGuide('illustrated-sop',join(link,'sop')),/destination path denied/);
+ }finally{rmSync(root,{recursive:true,force:true});}
+});
