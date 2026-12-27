@@ -122,7 +122,7 @@ jobs:
           done
   ios-simulator-safari:
     name: Native iOS Simulator Safari invite lifecycle
-    runs-on: macos-26
+    runs-on: macos-26-intel
     timeout-minutes: 20
     steps:
       - uses: actions/checkout@v4
