@@ -7,6 +7,11 @@ test('illustrated guide exact actual synthetic screenshot custody; missing/chang
  const files=new Map(guideFiles.map(name=>[name,readFileSync(new URL('../illustrated-sop/'+name,import.meta.url))]));
  const receipt=JSON.parse(readFileSync(new URL('../illustrated-sop/capture.json',import.meta.url),'utf8'));
  assert.equal(verifyGuideContents(files,receipt),true);
+ assert.throws(()=>verifyGuideContents(files,{...receipt,extra:{...receipt.extra,credentialRedacted:false}}),/extra capture receipt/);
+ assert.throws(()=>verifyGuideContents(files,{...receipt,extra:{...receipt.extra,replacement:{...receipt.extra.replacement,only:null}}}),/extra capture receipt/);
+ const altered=new Map(files),html=altered.get('index.html');altered.set('index.html',Buffer.from(html.toString().replaceAll('手機操作：','iPhone 操作')));
+ assert.throws(()=>verifyGuideContents(altered,receipt),/readable desktop and mobile labels/);
+
  const changed=new Map(files),name=guideFiles.find(x=>x.endsWith('.png')),b=Buffer.from(changed.get(name));b[b.length-1]^=1;changed.set(name,b);
  assert.throws(()=>verifyGuideContents(changed,receipt),/screenshot mismatch/);
  const mobileName=guideFiles.find(x=>x.endsWith("-mobile.png"));const mobileMissing=new Map(files);mobileMissing.delete(mobileName);assert.throws(()=>verifyGuideContents(mobileMissing,receipt),/exact assets/);

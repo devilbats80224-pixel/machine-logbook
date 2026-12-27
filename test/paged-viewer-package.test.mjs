@@ -1,3 +1,4 @@
+import {createHash} from 'node:crypto';
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import {mkdtemp,cp,readFile,rm,readdir,mkdir} from 'node:fs/promises';
@@ -13,9 +14,11 @@ test('normal shared package mounts the bounded viewer and preserves filters with
   const build=args=>execFileSync(process.execPath,['build-shared.mjs',...args],{cwd:dir});
   build([]);
   const stage=join(dir,'dist/shared');
+ const guideSource=JSON.parse(await readFile(new URL('../illustrated-sop/capture.json',import.meta.url),'utf8')).extra.source;
+ for(const [k,n] of Object.entries({html:'index.html',app:'app.mjs',css:'style.css'}))assert.equal(createHash('sha256').update(await readFile(join(stage,n))).digest('hex'),guideSource[k],'actual captured shared source '+k);
   assert.deepEqual((await readdir(stage)).sort(),['app.mjs','bound-editor.mjs','bounded-record-lifecycle.mjs','core.mjs','index.html','paged-viewer.mjs','sop','style.css','summary-contract.mjs','summary-ui.mjs','summary-view.mjs']);
   assert.deepEqual((await readdir(join(stage,'sop'))).sort(),['images','index.html','style.css']);
-  for(const name of ['index.html','style.css','images/01-new.png','images/02-action.png','images/03-save.png','images/04-search.png','images/01-new-mobile.png','images/02-action-mobile.png','images/02-part-mobile.png','images/03-save-mobile.png','images/04-search-mobile.png']){
+  for(const name of ["index.html", "style.css", "images/01-new.png", "images/02-action.png", "images/03-save.png", "images/04-search.png", "images/01-new-mobile.png", "images/02-action-mobile.png", "images/02-part-mobile.png", "images/03-save-mobile.png", "images/04-search-mobile.png", "images/05-edit-desktop.png", "images/05-save-edit-desktop.png", "images/05-handoff-desktop.png", "images/05-handoff-save-desktop.png", "images/06-delete-desktop.png", "images/06-restore-desktop.png", "images/07-manage-desktop.png", "images/07-create-desktop.png", "images/07-copy-desktop.png", "images/07-revoke-desktop.png", "images/05-edit-mobile.png", "images/05-save-edit-mobile.png", "images/05-handoff-mobile.png", "images/05-handoff-save-mobile.png", "images/06-delete-mobile.png", "images/06-restore-mobile.png", "images/07-manage-mobile.png", "images/07-create-mobile.png", "images/07-copy-mobile.png", "images/07-revoke-mobile.png"]){
    assert.deepEqual(await readFile(join(stage,'sop',name)),await readFile(new URL('../illustrated-sop/'+name,import.meta.url)));
   }
   assert.doesNotMatch(await readFile(join(stage,'index.html'),'utf8'),/logbook-viewer-presentation/u);

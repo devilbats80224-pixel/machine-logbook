@@ -77,6 +77,166 @@
         390,
         664
       ]
+    },
+    "05-edit-desktop.png": {
+      "sha256": "0a876e45b070ff3ac14c0c36ce89c3ae1e926f717cf1916b4d8765d30dfd8bc0",
+      "bytes": 75185,
+      "dimensions": [
+        1280,
+        840
+      ]
+    },
+    "05-save-edit-desktop.png": {
+      "sha256": "a3e6ee9c63fa1dc755b88042fc1cb165ad4f4daa09a61881e2c4935499dd211b",
+      "bytes": 83028,
+      "dimensions": [
+        1280,
+        840
+      ]
+    },
+    "05-handoff-desktop.png": {
+      "sha256": "c68c8b982d03ad7bd64a7178a4217c0e4b2ea307fad840c578bf3e84d621aaf6",
+      "bytes": 75538,
+      "dimensions": [
+        1280,
+        840
+      ]
+    },
+    "05-handoff-save-desktop.png": {
+      "sha256": "9344b752de1bd1e81da24f55afec3c5aa3790008d5c079e2ecd27bf52dddb9d0",
+      "bytes": 72976,
+      "dimensions": [
+        1280,
+        840
+      ]
+    },
+    "06-delete-desktop.png": {
+      "sha256": "1eca46eed1d57fa7c5c9f43f25b082179bd1ceabe9a089fb90727c0136f062bd",
+      "bytes": 71095,
+      "dimensions": [
+        1280,
+        840
+      ]
+    },
+    "06-restore-desktop.png": {
+      "sha256": "f5ca7f13b2a1d8246f2937b091b2dca1dfcbf15eac13db6228616723d3512040",
+      "bytes": 79706,
+      "dimensions": [
+        1280,
+        840
+      ]
+    },
+    "07-manage-desktop.png": {
+      "sha256": "fca96e29e65fdb4090cab1b2faca957695480343ee11aa909ed4c79671959bd9",
+      "bytes": 71005,
+      "dimensions": [
+        1280,
+        840
+      ]
+    },
+    "07-create-desktop.png": {
+      "sha256": "5ef42d438457c9c3d7caf6a0e6c6e1a8e4f45b8458dda59f24101cce96775d43",
+      "bytes": 83286,
+      "dimensions": [
+        1280,
+        840
+      ]
+    },
+    "07-copy-desktop.png": {
+      "sha256": "729bb39d410c0c9a59b124bb55d55a2818e47fafdf0c3f6b07133f55c36fefac",
+      "bytes": 74715,
+      "dimensions": [
+        1280,
+        840
+      ]
+    },
+    "07-revoke-desktop.png": {
+      "sha256": "5ebe5bc7c85d24a5157d21d1881fdeeabdc0c9d2abee02f2bbd3312d3682074f",
+      "bytes": 74823,
+      "dimensions": [
+        1280,
+        840
+      ]
+    },
+    "05-edit-mobile.png": {
+      "sha256": "ac3dfe6879b621738bb002b572f738305131ddb4b7cb622861e192a49025fb3b",
+      "bytes": 53236,
+      "dimensions": [
+        390,
+        664
+      ]
+    },
+    "05-save-edit-mobile.png": {
+      "sha256": "7cf7fb544411c8d3afd0ce67113888eb68d80de52c5ba936fec5b259cd8347e2",
+      "bytes": 67002,
+      "dimensions": [
+        390,
+        664
+      ]
+    },
+    "05-handoff-mobile.png": {
+      "sha256": "cb6d5c70b980c6883b1e7f839ca526a52af928a5be0e7f5085d17d22f04026a6",
+      "bytes": 62503,
+      "dimensions": [
+        390,
+        664
+      ]
+    },
+    "05-handoff-save-mobile.png": {
+      "sha256": "e7768f9e1d81109f37c312b1fc383b44e9d415972c99fa351693dda1d9d16581",
+      "bytes": 57527,
+      "dimensions": [
+        390,
+        664
+      ]
+    },
+    "06-delete-mobile.png": {
+      "sha256": "76a3091a574639616879b2aeb9829bd34bd9d445769278865b4a954cf9215c92",
+      "bytes": 55030,
+      "dimensions": [
+        390,
+        664
+      ]
+    },
+    "06-restore-mobile.png": {
+      "sha256": "475aaa9d33b9142d3cad2eef1ba893873bf0bd4607857e02d4a4f2eb978caa6a",
+      "bytes": 56864,
+      "dimensions": [
+        390,
+        664
+      ]
+    },
+    "07-manage-mobile.png": {
+      "sha256": "690a03e512d29121cf671c762bb066002d3d6d016bafe370e93488ef460a0c84",
+      "bytes": 62373,
+      "dimensions": [
+        390,
+        664
+      ]
+    },
+    "07-create-mobile.png": {
+      "sha256": "5f078bcdf00ad3abac499a67a2dbbffd0cf7928c21f76836d3375031bf9cf1bd",
+      "bytes": 66775,
+      "dimensions": [
+        390,
+        664
+      ]
+    },
+    "07-copy-mobile.png": {
+      "sha256": "0c7a63b61435aa7348be831007658da67882d8778bf107b603ba37f9ac9c39bc",
+      "bytes": 65365,
+      "dimensions": [
+        390,
+        664
+      ]
+    },
+    "07-revoke-mobile.png": {
+      "sha256": "4d1af1d83b02ed4c76946718bc7de4cd43e2278c9fdd8ec02bca3cebc345b18d",
+      "bytes": 57174,
+      "dimensions": [
+        390,
+        664
+      ]
     }
   },
   "mobile": {
@@ -139,5 +299,502 @@
     "artifactId": 17969533490,
     "artifactSHA": "a661c6606a0f59e66327a42d6589415e579992f98f44e4fcd18872d1d9b8f4dd",
     "prHead": "802387c945528a52a7aafb993f78edd98ff3a7e2"
+  },
+  "extra": {
+    "schema": "logbook-synthetic-edit-and-invitation-guide-v1",
+    "source": {
+      "html": "048a84a432c08620d8b2c44f0412d3ce3ee1ee9d73cdaf02d73ed9e86e13a7b1",
+      "app": "38342459235467ce18ff3f5ec6c3dd2000373e244c618fb1fa4514fe26fe1e19",
+      "css": "48ea74b7d57ae1237ae6fc69a60a4207a5301c7768e82535402a6d84269d7804"
+    },
+    "commit": "ca6538f1be0533af3cd9a28739d816719d484117",
+    "physicalPhone": false,
+    "syntheticOnly": true,
+    "credentialRedacted": true,
+    "actualEditArchiveRestore": true,
+    "actualInviteRevoked": true,
+    "actualHttps": true,
+    "normalPagedPackage": true,
+    "outwardRequests": 0,
+    "errors": 0,
+    "captures": [
+      {
+        "name": "05-edit-desktop.png",
+        "sha256": "0a876e45b070ff3ac14c0c36ce89c3ae1e926f717cf1916b4d8765d30dfd8bc0",
+        "bytes": 75185,
+        "dimensions": [
+          1280,
+          840
+        ],
+        "mode": "desktop",
+        "blob": "3ee3433162e606eb52e7651d8dc6c03a27489f60"
+      },
+      {
+        "name": "05-save-edit-desktop.png",
+        "sha256": "a3e6ee9c63fa1dc755b88042fc1cb165ad4f4daa09a61881e2c4935499dd211b",
+        "bytes": 83028,
+        "dimensions": [
+          1280,
+          840
+        ],
+        "mode": "desktop",
+        "blob": "e8164fd4fedcc5372aa367dbc0d33a07a82ce8d2"
+      },
+      {
+        "name": "05-handoff-desktop.png",
+        "sha256": "c68c8b982d03ad7bd64a7178a4217c0e4b2ea307fad840c578bf3e84d621aaf6",
+        "bytes": 75538,
+        "dimensions": [
+          1280,
+          840
+        ],
+        "mode": "desktop",
+        "blob": "63a337bd15ac52f39c8060f9794f7e0b29b1e632"
+      },
+      {
+        "name": "05-handoff-save-desktop.png",
+        "sha256": "9344b752de1bd1e81da24f55afec3c5aa3790008d5c079e2ecd27bf52dddb9d0",
+        "bytes": 72976,
+        "dimensions": [
+          1280,
+          840
+        ],
+        "mode": "desktop",
+        "blob": "27686d05b8b18ab16b1c10e0cd4374fd9098fc1e"
+      },
+      {
+        "name": "06-delete-desktop.png",
+        "sha256": "1eca46eed1d57fa7c5c9f43f25b082179bd1ceabe9a089fb90727c0136f062bd",
+        "bytes": 71095,
+        "dimensions": [
+          1280,
+          840
+        ],
+        "mode": "desktop",
+        "blob": "9283b79a1ceda101cb032b3419a69786ea8af417"
+      },
+      {
+        "name": "06-restore-desktop.png",
+        "sha256": "f5ca7f13b2a1d8246f2937b091b2dca1dfcbf15eac13db6228616723d3512040",
+        "bytes": 79706,
+        "dimensions": [
+          1280,
+          840
+        ],
+        "mode": "desktop",
+        "blob": "3f506fd273b594dc936ef65cf4f525340ceb78cd"
+      },
+      {
+        "name": "07-manage-desktop.png",
+        "sha256": "fca96e29e65fdb4090cab1b2faca957695480343ee11aa909ed4c79671959bd9",
+        "bytes": 71005,
+        "dimensions": [
+          1280,
+          840
+        ],
+        "mode": "desktop",
+        "blob": "96c757ea878305c6c34d6db68e11079a39ff60eb"
+      },
+      {
+        "name": "07-create-desktop.png",
+        "sha256": "5ef42d438457c9c3d7caf6a0e6c6e1a8e4f45b8458dda59f24101cce96775d43",
+        "bytes": 83286,
+        "dimensions": [
+          1280,
+          840
+        ],
+        "mode": "desktop",
+        "blob": "e26f6301bddb8ebabef71144d3ce511500c2f3e6"
+      },
+      {
+        "name": "07-copy-desktop.png",
+        "sha256": "729bb39d410c0c9a59b124bb55d55a2818e47fafdf0c3f6b07133f55c36fefac",
+        "bytes": 74715,
+        "dimensions": [
+          1280,
+          840
+        ],
+        "mode": "desktop",
+        "blob": "e29df84a53769b169bb99a27518cdec2fe7e93e9"
+      },
+      {
+        "name": "07-revoke-desktop.png",
+        "sha256": "5ebe5bc7c85d24a5157d21d1881fdeeabdc0c9d2abee02f2bbd3312d3682074f",
+        "bytes": 74823,
+        "dimensions": [
+          1280,
+          840
+        ],
+        "mode": "desktop",
+        "blob": "8a13cc6feb0838cea9c2a7af8cca8010ab3d6566"
+      },
+      {
+        "name": "05-edit-mobile.png",
+        "sha256": "ac3dfe6879b621738bb002b572f738305131ddb4b7cb622861e192a49025fb3b",
+        "bytes": 53236,
+        "dimensions": [
+          390,
+          664
+        ],
+        "mode": "mobile"
+      },
+      {
+        "name": "05-save-edit-mobile.png",
+        "sha256": "7cf7fb544411c8d3afd0ce67113888eb68d80de52c5ba936fec5b259cd8347e2",
+        "bytes": 67002,
+        "dimensions": [
+          390,
+          664
+        ],
+        "mode": "mobile",
+        "blob": "c67846c58a70103dc65521a02cf83c2d5417ffbd"
+      },
+      {
+        "name": "05-handoff-mobile.png",
+        "sha256": "cb6d5c70b980c6883b1e7f839ca526a52af928a5be0e7f5085d17d22f04026a6",
+        "bytes": 62503,
+        "dimensions": [
+          390,
+          664
+        ],
+        "mode": "mobile",
+        "blob": "591c12610235de58c837a17bddd94b98665a5d83"
+      },
+      {
+        "name": "05-handoff-save-mobile.png",
+        "sha256": "e7768f9e1d81109f37c312b1fc383b44e9d415972c99fa351693dda1d9d16581",
+        "bytes": 57527,
+        "dimensions": [
+          390,
+          664
+        ],
+        "mode": "mobile",
+        "blob": "0ccc367c2bbf97b7f12dec0d762c40e1bc4899d3"
+      },
+      {
+        "name": "06-delete-mobile.png",
+        "sha256": "76a3091a574639616879b2aeb9829bd34bd9d445769278865b4a954cf9215c92",
+        "bytes": 55030,
+        "dimensions": [
+          390,
+          664
+        ],
+        "mode": "mobile",
+        "blob": "aaf2cf3e9b4b3c2059999db0942becbfd6bda2d8"
+      },
+      {
+        "name": "06-restore-mobile.png",
+        "sha256": "475aaa9d33b9142d3cad2eef1ba893873bf0bd4607857e02d4a4f2eb978caa6a",
+        "bytes": 56864,
+        "dimensions": [
+          390,
+          664
+        ],
+        "mode": "mobile",
+        "blob": "4193242011e6be59bf8be5281a08d5a33435a69f"
+      },
+      {
+        "name": "07-manage-mobile.png",
+        "sha256": "690a03e512d29121cf671c762bb066002d3d6d016bafe370e93488ef460a0c84",
+        "bytes": 62373,
+        "dimensions": [
+          390,
+          664
+        ],
+        "mode": "mobile",
+        "blob": "43823faad5e010707ce5e0ad05ff3fa37927ee5c"
+      },
+      {
+        "name": "07-create-mobile.png",
+        "sha256": "5f078bcdf00ad3abac499a67a2dbbffd0cf7928c21f76836d3375031bf9cf1bd",
+        "bytes": 66775,
+        "dimensions": [
+          390,
+          664
+        ],
+        "mode": "mobile",
+        "blob": "210784e7bc2b019a777548f848b1e17e51cc2e5e"
+      },
+      {
+        "name": "07-copy-mobile.png",
+        "sha256": "0c7a63b61435aa7348be831007658da67882d8778bf107b603ba37f9ac9c39bc",
+        "bytes": 65365,
+        "dimensions": [
+          390,
+          664
+        ],
+        "mode": "mobile",
+        "blob": "335c5625694dbc7e30e96b58eb682c9658771bc4"
+      },
+      {
+        "name": "07-revoke-mobile.png",
+        "sha256": "4d1af1d83b02ed4c76946718bc7de4cd43e2278c9fdd8ec02bca3cebc345b18d",
+        "bytes": 57174,
+        "dimensions": [
+          390,
+          664
+        ],
+        "mode": "mobile",
+        "blob": "ed83c1dce1f46aa4db9ebe878a805f40e6665ebc"
+      }
+    ],
+    "artifactId": 17972196655,
+    "artifactSHA": "21ae5412dbefd504488431f7604dce62213c80bf60e4c677d30e239489e47970",
+    "captureCommit": "ca6538f1be0533af3cd9a28739d816719d484117",
+    "replacement": {
+      "schema": "logbook-synthetic-edit-and-invitation-guide-v1",
+      "source": {
+        "html": "048a84a432c08620d8b2c44f0412d3ce3ee1ee9d73cdaf02d73ed9e86e13a7b1",
+        "app": "38342459235467ce18ff3f5ec6c3dd2000373e244c618fb1fa4514fe26fe1e19",
+        "css": "48ea74b7d57ae1237ae6fc69a60a4207a5301c7768e82535402a6d84269d7804"
+      },
+      "commit": "dc32bf2a519e0aeba26b1eda9a150b1edfcff35c",
+      "only": "05-edit-mobile",
+      "physicalPhone": false,
+      "syntheticOnly": true,
+      "credentialRedacted": true,
+      "actualEditArchiveRestore": true,
+      "actualInviteRevoked": true,
+      "actualHttps": true,
+      "normalPagedPackage": true,
+      "outwardRequests": 0,
+      "errors": 0,
+      "captures": [
+        {
+          "name": "05-edit-mobile.png",
+          "sha256": "ac3dfe6879b621738bb002b572f738305131ddb4b7cb622861e192a49025fb3b",
+          "bytes": 53236,
+          "dimensions": [
+            390,
+            664
+          ],
+          "mode": "mobile"
+        }
+      ],
+      "artifactId": 17972333265,
+      "artifactSHA": "31b15c8e8e47f6abcbf39f0ab34be73ad486ccc9b5be6e8d06a9bed4c5aad0e8"
+    },
+    "originalCaptures": [
+      {
+        "name": "05-edit-desktop.png",
+        "sha256": "0a876e45b070ff3ac14c0c36ce89c3ae1e926f717cf1916b4d8765d30dfd8bc0",
+        "bytes": 75185,
+        "dimensions": [
+          1280,
+          840
+        ],
+        "mode": "desktop",
+        "blob": "3ee3433162e606eb52e7651d8dc6c03a27489f60"
+      },
+      {
+        "name": "05-save-edit-desktop.png",
+        "sha256": "a3e6ee9c63fa1dc755b88042fc1cb165ad4f4daa09a61881e2c4935499dd211b",
+        "bytes": 83028,
+        "dimensions": [
+          1280,
+          840
+        ],
+        "mode": "desktop",
+        "blob": "e8164fd4fedcc5372aa367dbc0d33a07a82ce8d2"
+      },
+      {
+        "name": "05-handoff-desktop.png",
+        "sha256": "c68c8b982d03ad7bd64a7178a4217c0e4b2ea307fad840c578bf3e84d621aaf6",
+        "bytes": 75538,
+        "dimensions": [
+          1280,
+          840
+        ],
+        "mode": "desktop",
+        "blob": "63a337bd15ac52f39c8060f9794f7e0b29b1e632"
+      },
+      {
+        "name": "05-handoff-save-desktop.png",
+        "sha256": "9344b752de1bd1e81da24f55afec3c5aa3790008d5c079e2ecd27bf52dddb9d0",
+        "bytes": 72976,
+        "dimensions": [
+          1280,
+          840
+        ],
+        "mode": "desktop",
+        "blob": "27686d05b8b18ab16b1c10e0cd4374fd9098fc1e"
+      },
+      {
+        "name": "06-delete-desktop.png",
+        "sha256": "1eca46eed1d57fa7c5c9f43f25b082179bd1ceabe9a089fb90727c0136f062bd",
+        "bytes": 71095,
+        "dimensions": [
+          1280,
+          840
+        ],
+        "mode": "desktop",
+        "blob": "9283b79a1ceda101cb032b3419a69786ea8af417"
+      },
+      {
+        "name": "06-restore-desktop.png",
+        "sha256": "f5ca7f13b2a1d8246f2937b091b2dca1dfcbf15eac13db6228616723d3512040",
+        "bytes": 79706,
+        "dimensions": [
+          1280,
+          840
+        ],
+        "mode": "desktop",
+        "blob": "3f506fd273b594dc936ef65cf4f525340ceb78cd"
+      },
+      {
+        "name": "07-manage-desktop.png",
+        "sha256": "fca96e29e65fdb4090cab1b2faca957695480343ee11aa909ed4c79671959bd9",
+        "bytes": 71005,
+        "dimensions": [
+          1280,
+          840
+        ],
+        "mode": "desktop",
+        "blob": "96c757ea878305c6c34d6db68e11079a39ff60eb"
+      },
+      {
+        "name": "07-create-desktop.png",
+        "sha256": "5ef42d438457c9c3d7caf6a0e6c6e1a8e4f45b8458dda59f24101cce96775d43",
+        "bytes": 83286,
+        "dimensions": [
+          1280,
+          840
+        ],
+        "mode": "desktop",
+        "blob": "e26f6301bddb8ebabef71144d3ce511500c2f3e6"
+      },
+      {
+        "name": "07-copy-desktop.png",
+        "sha256": "729bb39d410c0c9a59b124bb55d55a2818e47fafdf0c3f6b07133f55c36fefac",
+        "bytes": 74715,
+        "dimensions": [
+          1280,
+          840
+        ],
+        "mode": "desktop",
+        "blob": "e29df84a53769b169bb99a27518cdec2fe7e93e9"
+      },
+      {
+        "name": "07-revoke-desktop.png",
+        "sha256": "5ebe5bc7c85d24a5157d21d1881fdeeabdc0c9d2abee02f2bbd3312d3682074f",
+        "bytes": 74823,
+        "dimensions": [
+          1280,
+          840
+        ],
+        "mode": "desktop",
+        "blob": "8a13cc6feb0838cea9c2a7af8cca8010ab3d6566"
+      },
+      {
+        "name": "05-edit-mobile.png",
+        "sha256": "dd48dff5ec7ccfbf3d1ac8db50a8813b6595b4b295278f812140f70f3773b6ca",
+        "bytes": 52823,
+        "dimensions": [
+          390,
+          664
+        ],
+        "mode": "mobile",
+        "blob": "b100cb315e2c061e48335e8f0bcfb801583115b0"
+      },
+      {
+        "name": "05-save-edit-mobile.png",
+        "sha256": "7cf7fb544411c8d3afd0ce67113888eb68d80de52c5ba936fec5b259cd8347e2",
+        "bytes": 67002,
+        "dimensions": [
+          390,
+          664
+        ],
+        "mode": "mobile",
+        "blob": "c67846c58a70103dc65521a02cf83c2d5417ffbd"
+      },
+      {
+        "name": "05-handoff-mobile.png",
+        "sha256": "cb6d5c70b980c6883b1e7f839ca526a52af928a5be0e7f5085d17d22f04026a6",
+        "bytes": 62503,
+        "dimensions": [
+          390,
+          664
+        ],
+        "mode": "mobile",
+        "blob": "591c12610235de58c837a17bddd94b98665a5d83"
+      },
+      {
+        "name": "05-handoff-save-mobile.png",
+        "sha256": "e7768f9e1d81109f37c312b1fc383b44e9d415972c99fa351693dda1d9d16581",
+        "bytes": 57527,
+        "dimensions": [
+          390,
+          664
+        ],
+        "mode": "mobile",
+        "blob": "0ccc367c2bbf97b7f12dec0d762c40e1bc4899d3"
+      },
+      {
+        "name": "06-delete-mobile.png",
+        "sha256": "76a3091a574639616879b2aeb9829bd34bd9d445769278865b4a954cf9215c92",
+        "bytes": 55030,
+        "dimensions": [
+          390,
+          664
+        ],
+        "mode": "mobile",
+        "blob": "aaf2cf3e9b4b3c2059999db0942becbfd6bda2d8"
+      },
+      {
+        "name": "06-restore-mobile.png",
+        "sha256": "475aaa9d33b9142d3cad2eef1ba893873bf0bd4607857e02d4a4f2eb978caa6a",
+        "bytes": 56864,
+        "dimensions": [
+          390,
+          664
+        ],
+        "mode": "mobile",
+        "blob": "4193242011e6be59bf8be5281a08d5a33435a69f"
+      },
+      {
+        "name": "07-manage-mobile.png",
+        "sha256": "690a03e512d29121cf671c762bb066002d3d6d016bafe370e93488ef460a0c84",
+        "bytes": 62373,
+        "dimensions": [
+          390,
+          664
+        ],
+        "mode": "mobile",
+        "blob": "43823faad5e010707ce5e0ad05ff3fa37927ee5c"
+      },
+      {
+        "name": "07-create-mobile.png",
+        "sha256": "5f078bcdf00ad3abac499a67a2dbbffd0cf7928c21f76836d3375031bf9cf1bd",
+        "bytes": 66775,
+        "dimensions": [
+          390,
+          664
+        ],
+        "mode": "mobile",
+        "blob": "210784e7bc2b019a777548f848b1e17e51cc2e5e"
+      },
+      {
+        "name": "07-copy-mobile.png",
+        "sha256": "0c7a63b61435aa7348be831007658da67882d8778bf107b603ba37f9ac9c39bc",
+        "bytes": 65365,
+        "dimensions": [
+          390,
+          664
+        ],
+        "mode": "mobile",
+        "blob": "335c5625694dbc7e30e96b58eb682c9658771bc4"
+      },
+      {
+        "name": "07-revoke-mobile.png",
+        "sha256": "4d1af1d83b02ed4c76946718bc7de4cd43e2278c9fdd8ec02bca3cebc345b18d",
+        "bytes": 57174,
+        "dimensions": [
+          390,
+          664
+        ],
+        "mode": "mobile",
+        "blob": "ed83c1dce1f46aa4db9ebe878a805f40e6665ebc"
+      }
+    ]
   }
 }
