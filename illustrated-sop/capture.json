@@ -1,0 +1,42 @@
+{
+  "schema": "illustrated-logbook-synthetic-capture-v1",
+  "sourceCommit": "3badef600e60d2921bb6e08d10db368f7e840eb0",
+  "htmlSHA": "047b6e6d032c28fe3709ba261e8a2ed54ff7481812d1444c1ddda37661fa52f5",
+  "syntheticRecordVerified": true,
+  "outwardRequests": 0,
+  "errors": 0,
+  "images": {
+    "01-new.png": {
+      "sha256": "ca7f559c8b8259816a7473363760ca49f083c32ccd6006c44d5e6541328fbfa0",
+      "bytes": 87979,
+      "dimensions": [
+        1100,
+        820
+      ]
+    },
+    "02-action.png": {
+      "sha256": "62afed18e0c079a79b64d89163e8b22381227f82427f4cb327aaedb89432e7a2",
+      "bytes": 70357,
+      "dimensions": [
+        1100,
+        820
+      ]
+    },
+    "03-save.png": {
+      "sha256": "686f4622544f08d6be893e96d0a8ba9da708b7761db030bf5da81e6b4ddd3984",
+      "bytes": 72030,
+      "dimensions": [
+        1100,
+        820
+      ]
+    },
+    "04-search.png": {
+      "sha256": "201c6bf6ca802093ac6c7ee0fa5aaa5035a0065aea2d9be629e1f4f60986ab1d",
+      "bytes": 82074,
+      "dimensions": [
+        1100,
+        820
+      ]
+    }
+  }
+}
