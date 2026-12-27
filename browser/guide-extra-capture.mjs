@@ -34,7 +34,14 @@ for(const mobile of [false,true]){
   await p.getByLabel('Action 1',{exact:true}).fill('合成測試：已修改紀錄');await p.evaluate(()=>document.activeElement?.blur());phase='record-save-edit';const save=p.getByRole('button',{name:'儲存更正',exact:true});await shot('05-save-edit',save,'⑤ 儲存更正');await write('/'+id+'/edit',()=>save.click());await openGroup();await expect(p.getByText('DEMO-EDIT · 合成測試：已修改紀錄',{exact:true})).toBeVisible();
   phase="record-handoff";const handoff=p.getByRole('button',{name:'補驗證／交接',exact:true});await shot('05-handoff',handoff,'⑤ 補驗證／交接');await handoff.click();await p.getByLabel('結果').selectOption('已復機');await p.getByLabel('補充內容').fill('合成演示：已核對結果');await p.evaluate(()=>document.activeElement?.blur());const add=p.getByRole('button',{name:'加到紀錄'});await shot('05-handoff-save',add,'⑤ 加到紀錄');await write('/'+id+'/updates',()=>add.click());await p.getByRole('button',{name:'讀取下一段交接',exact:true}).click();await expect(p.getByText('合成演示：已核對結果',{exact:false})).toBeVisible();
   phase="record-archive";const del=p.getByRole('button',{name:'刪除',exact:true});await shot('06-delete',del,'⑥ 刪除（可還原）');p.once('dialog',d=>d.accept());await write('/'+id+'/archive',()=>del.click());
-  phase="record-restore";await p.locator('#archived').click();await openGroup();await p.getByRole('button',{name:'查看完整紀錄',exact:true}).click();const restore=p.getByRole('button',{name:'還原',exact:true});await shot('06-restore',restore,'⑥ 已刪除可還原');p.once('dialog',d=>d.accept());await write('/'+id+'/restore',()=>restore.click());await p.locator('#archived').click();await openGroup();await expect(p.getByText('DEMO-EDIT · 合成測試：已修改紀錄',{exact:true})).toBeVisible();
+  // The POST receipt arrives before the actual paged lifecycle refresh.
+  // Reopen the archived owner after the visible archive state settles;
+  // after restoration reopen the genuine current detail rather than
+  // assuming a stale selection is still displayed.
+  phase="record-archive-readback";await expect(p.getByRole('button',{name:'DEMO-FAMILY · 已載入 1',exact:true})).toHaveCount(0);
+  phase="record-restore-open";await p.locator('#archived').click();await openGroup();await p.getByRole('button',{name:'查看完整紀錄',exact:true}).click();
+  const restore=p.getByRole('button',{name:'還原',exact:true});await shot('06-restore',restore,'⑥ 已刪除可還原');p.once('dialog',d=>d.accept());phase="record-restore-write";await write('/'+id+'/restore',()=>restore.click());await expect(p.getByRole('button',{name:'DEMO-FAMILY · 已載入 1',exact:true})).toHaveCount(0);
+  phase="record-restore-reopen";await p.reload();await expect(p.getByRole('heading',{name:'查紀錄'})).toBeVisible();await openGroup();await p.getByRole('button',{name:'查看完整紀錄',exact:true}).click();await expect(p.getByText('DEMO-EDIT · 合成測試：已修改紀錄',{exact:true})).toBeVisible();
   phase="invite-manager";
   const manage=p.getByText('管理邀請連結',{exact:true});await shot('07-manage',manage,'⑦ 管理邀請連結');await manage.click();await p.getByLabel('對象或用途').fill('合成教學唯讀');await p.getByLabel('權限').selectOption('viewer');await p.getByLabel('有效時間').selectOption('unlimited');await p.evaluate(()=>document.activeElement?.blur());
   phase="invite-create";
