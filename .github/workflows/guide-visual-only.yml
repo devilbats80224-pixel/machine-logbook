@@ -1,0 +1,30 @@
+name: Actual revised logbook guide visual proof
+on:
+  push:
+    branches: [docs/logbook-unobscured-guide-visual]
+permissions:
+  contents: read
+jobs:
+  capture:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - run: npm ci && npm run build:shared && npx playwright install --with-deps chromium webkit
+      - run: sudo apt-get install -y -qq fonts-noto-cjk
+      - name: Verify actual packaged guide all widths and inline zoom
+        env:
+          SOP_CAPTURE_VISUAL: '1'
+          SOP_CAPTURE_DIR: ${{ runner.temp }}/guide-visual
+        run: node browser/guide-viewport-audit.mjs
+      - uses: actions/upload-artifact@v4
+        with:
+          name: guide-visual
+          path: ${{ runner.temp }}/guide-visual
+          if-no-files-found: error
+          retention-days: 2
+      - if: failure()
+        run: echo 'Expected intact full operation pairs and native-width inline zoom without whole-page overflow, first failed assertion is actual boundary.' >> "$GITHUB_STEP_SUMMARY"
