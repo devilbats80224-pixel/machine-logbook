@@ -9,6 +9,8 @@ test('illustrated guide exact actual synthetic screenshot custody; missing/chang
  assert.equal(verifyGuideContents(files,receipt),true);
  const changed=new Map(files),name=guideFiles.find(x=>x.endsWith('.png')),b=Buffer.from(changed.get(name));b[b.length-1]^=1;changed.set(name,b);
  assert.throws(()=>verifyGuideContents(changed,receipt),/screenshot mismatch/);
+ const mobileName=guideFiles.find(x=>x.endsWith("-mobile.png"));const mobileMissing=new Map(files);mobileMissing.delete(mobileName);assert.throws(()=>verifyGuideContents(mobileMissing,receipt),/exact assets/);
+ assert.throws(()=>verifyGuideContents(files,{...receipt,mobile:{...receipt.mobile,physicalIphone:true}}),/mobile capture receipt/);
  const absent=new Map(files);absent.delete(name);assert.throws(()=>verifyGuideContents(absent,receipt),/exact assets/);
  assert.throws(()=>verifyGuideContents(files,{...receipt,outwardRequests:1}),/capture receipt/);
 });

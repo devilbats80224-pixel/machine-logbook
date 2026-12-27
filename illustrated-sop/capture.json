@@ -37,6 +37,107 @@
         1100,
         820
       ]
+    },
+    "01-new-mobile.png": {
+      "sha256": "32c67e9a7297e2c33d31d71407b7657308cd9f22546abe1f9cdc24e3f1130026",
+      "bytes": 73204,
+      "dimensions": [
+        390,
+        664
+      ]
+    },
+    "02-action-mobile.png": {
+      "sha256": "f430e2889349893eab0370e17bd80febc2b1dab1d98c13b5eacebf0f1354bc84",
+      "bytes": 65494,
+      "dimensions": [
+        390,
+        664
+      ]
+    },
+    "02-part-mobile.png": {
+      "sha256": "c0e2a03c0a1981d95bc81282ffaa7ba4efe8e4b8adcf7b4fcaed6ea795d420f7",
+      "bytes": 64790,
+      "dimensions": [
+        390,
+        664
+      ]
+    },
+    "03-save-mobile.png": {
+      "sha256": "7e4553a362903e744dbb14545ac399b1a97dc794322fc4c20db04f46d0065207",
+      "bytes": 64759,
+      "dimensions": [
+        390,
+        664
+      ]
+    },
+    "04-search-mobile.png": {
+      "sha256": "cbf8e21be2b6edb319ad0a53450b0da41c39b9cfe505f6746b60cb07333dc404",
+      "bytes": 56112,
+      "dimensions": [
+        390,
+        664
+      ]
     }
+  },
+  "mobile": {
+    "schema": "logbook-iphone-webkit-synthetic-sop-v1",
+    "htmlSHA": "047b6e6d032c28fe3709ba261e8a2ed54ff7481812d1444c1ddda37661fa52f5",
+    "browser": "Playwright WebKit iPhone 13 emulation",
+    "physicalIphone": false,
+    "commit": "1c7accf96b1326b857598b9a520bcf8c097627dc",
+    "syntheticOnly": true,
+    "syntheticRecordVerified": true,
+    "outwardRequests": 0,
+    "errors": 0,
+    "captures": [
+      {
+        "filename": "01-new-mobile.png",
+        "sha256": "32c67e9a7297e2c33d31d71407b7657308cd9f22546abe1f9cdc24e3f1130026",
+        "bytes": 73204,
+        "dimensions": [
+          390,
+          664
+        ]
+      },
+      {
+        "filename": "02-action-mobile.png",
+        "sha256": "f430e2889349893eab0370e17bd80febc2b1dab1d98c13b5eacebf0f1354bc84",
+        "bytes": 65494,
+        "dimensions": [
+          390,
+          664
+        ]
+      },
+      {
+        "filename": "02-part-mobile.png",
+        "sha256": "c0e2a03c0a1981d95bc81282ffaa7ba4efe8e4b8adcf7b4fcaed6ea795d420f7",
+        "bytes": 64790,
+        "dimensions": [
+          390,
+          664
+        ]
+      },
+      {
+        "filename": "03-save-mobile.png",
+        "sha256": "7e4553a362903e744dbb14545ac399b1a97dc794322fc4c20db04f46d0065207",
+        "bytes": 64759,
+        "dimensions": [
+          390,
+          664
+        ]
+      },
+      {
+        "filename": "04-search-mobile.png",
+        "sha256": "cbf8e21be2b6edb319ad0a53450b0da41c39b9cfe505f6746b60cb07333dc404",
+        "bytes": 56112,
+        "dimensions": [
+          390,
+          664
+        ]
+      }
+    ],
+    "artifactId": 17969533490,
+    "artifactSHA": "a661c6606a0f59e66327a42d6589415e579992f98f44e4fcd18872d1d9b8f4dd",
+    "prHead": "802387c945528a52a7aafb993f78edd98ff3a7e2"
   }
 }

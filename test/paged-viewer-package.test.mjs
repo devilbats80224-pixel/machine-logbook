@@ -15,7 +15,7 @@ test('normal shared package mounts the bounded viewer and preserves filters with
   const stage=join(dir,'dist/shared');
   assert.deepEqual((await readdir(stage)).sort(),['app.mjs','bound-editor.mjs','bounded-record-lifecycle.mjs','core.mjs','index.html','paged-viewer.mjs','sop','style.css','summary-contract.mjs','summary-ui.mjs','summary-view.mjs']);
   assert.deepEqual((await readdir(join(stage,'sop'))).sort(),['images','index.html','style.css']);
-  for(const name of ['index.html','style.css','images/01-new.png','images/02-action.png','images/03-save.png','images/04-search.png']){
+  for(const name of ['index.html','style.css','images/01-new.png','images/02-action.png','images/03-save.png','images/04-search.png','images/01-new-mobile.png','images/02-action-mobile.png','images/02-part-mobile.png','images/03-save-mobile.png','images/04-search-mobile.png']){
    assert.deepEqual(await readFile(join(stage,'sop',name)),await readFile(new URL('../illustrated-sop/'+name,import.meta.url)));
   }
   assert.doesNotMatch(await readFile(join(stage,'index.html'),'utf8'),/logbook-viewer-presentation/u);
