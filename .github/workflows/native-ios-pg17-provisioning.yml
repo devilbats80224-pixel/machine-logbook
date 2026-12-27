@@ -1,0 +1,31 @@
+name: Exact native PG17 provisioning probe
+on:
+  push:
+    branches: [test/native-ios-pg17-provisioning]
+permissions:
+  contents: read
+jobs:
+  native-pg17:
+    runs-on: macos-26-intel
+    timeout-minutes: 7
+    steps:
+      - uses: actions/checkout@v4
+      - name: Exact same Apple host and native PG17.12 isolated lifecycle
+        shell: bash
+        run: |
+          set -euo pipefail
+          [[ "$(uname -m)" == x86_64 && "$(sw_vers -productVersion)" == 26.* ]]
+          version="$(xcodebuild -version)"; grep -qx 'Xcode 26.6' <<<"$version"; grep -qx 'Build version 17F113' <<<"$version"
+          xcrun simctl list runtimes --json | node -e 'let s="";process.stdin.on("data",d=>s+=d).on("end",()=>{if(JSON.parse(s).runtimes.filter(x=>x.isAvailable&&x.identifier==="com.apple.CoreSimulator.SimRuntime.iOS-26-5"&&x.version==="26.5").length!==1)process.exit(1)})'
+          source scripts/ci-ios-pg17.sh
+          tmp=$(mktemp -d "$RUNNER_TEMP/logbook-pg17.XXXXXX")
+          cleanup(){ if [[ -n "$PG17_BIN" && -s "$tmp/pg/postmaster.pid" ]]; then "$PG17_BIN/pg_ctl" -D "$tmp/pg" -m fast -w stop; fi; pg17_unmount; rm -rf "$tmp"; }
+          trap cleanup EXIT
+          pg17_prepare "$tmp"
+          "$PG17_BIN/initdb" -D "$tmp/pg" -U logbook_ci --auth=trust --no-instructions > "$tmp/init.log"
+          "$PG17_BIN/pg_ctl" -D "$tmp/pg" -l "$tmp/pg.log" -o '-h 127.0.0.1 -p 55173 -k /tmp' -w start
+          "$PG17_BIN/createdb" -h 127.0.0.1 -p 55173 -U logbook_ci logbook_ci
+          "$PG17_BIN/psql" -h 127.0.0.1 -p 55173 -U logbook_ci logbook_ci -Atqc 'SELECT current_setting('"'"'server_version_num'"'"')' | grep -qx 170012
+          echo 'Actual isolated native PG17.12 creation/readback passed'
+      - if: failure()
+        run: echo 'Expected exact x86_64 Xcode/iOS host and digest/codesign verified native PG17.12 isolated loopback startup and readback; first failed command is actual boundary.' >> "$GITHUB_STEP_SUMMARY"
