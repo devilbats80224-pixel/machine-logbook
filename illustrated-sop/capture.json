@@ -140,9 +140,9 @@
       "sourceSHA": "cdc1233b0d2105adea38f592bfafa9cf94fd0e38b201c9df2b017d3c66530527",
       "sourceCrop": [
         420,
-        1892,
+        1872,
         2490,
-        2660
+        2670
       ],
       "sourceDimensions": [
         2630,
@@ -150,21 +150,21 @@
       ],
       "dimensions": [
         1035,
-        384
+        399
       ],
-      "sha256": "c7925468fa55cee727f8ae99a82697357cc9ec30ce6c3d2eafcb2bbbe08d1df1",
+      "sha256": "d9c4a9ca48e2214b386f5b3264d6531e26d79cb591aa1cec7fb77d2ee66fda28",
       "geometry": [
         {
           "frame": [
             68,
-            144,
+            154,
             198,
-            173
+            183
           ],
           "n": 1,
           "badge": [
-            42.0,
-            148.0,
+            42,
+            158,
             22,
             22
           ]
@@ -172,14 +172,14 @@
         {
           "frame": [
             68,
-            338,
+            348,
             175,
-            366
+            376
           ],
           "n": 2,
           "badge": [
-            42.0,
-            342.0,
+            42,
+            352,
             22,
             22
           ]
@@ -187,7 +187,7 @@
       ],
       "actualSharedBlank": true,
       "productionWrites": false,
-      "bytes": 42844
+      "bytes": 42958
     },
     {
       "name": "02-action-mobile.png",
