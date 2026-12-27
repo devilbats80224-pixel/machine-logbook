@@ -1,0 +1,44 @@
+name: SOP independent actual package qualification
+on:
+  push:
+    branches: ['ci/sop-release-scope-proof']
+permissions:
+  contents: read
+jobs:
+  actual-static-guide:
+    name: Actual package dual-engine and unchanged runtime evidence (no deployment)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 9
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-node@v5
+        with:
+          node-version: '24'
+      - run: npm ci --ignore-scripts
+      - run: node --test test/sop-release-scope.test.mjs test/release-runtime-manifest.test.mjs test/verify-sop-runtime-equivalence.test.mjs test/illustrated-sop.test.mjs
+      - run: npm run build:shared
+      - name: Verify actual official public runtime assets unchanged and anonymous denial
+        run: |
+          node --input-type=module <<'NODE'
+          import assert from 'node:assert/strict';import {readFile} from 'node:fs/promises';
+          import {sharedRuntimeFiles,computeRuntimeStaticDigest} from './scripts/release-runtime-manifest.mjs';
+          const local=new Map(),live=new Map(),base='https://machine-logbook-beta.vercel.app/';
+          for(const n of sharedRuntimeFiles){local.set(n,await readFile('dist/shared/'+n));const r=await fetch(base+n,{redirect:'error',cache:'no-store'});assert.ok(r.ok);live.set(n,Buffer.from(await r.arrayBuffer()));assert.ok(live.get(n).equals(local.get(n)),n);}
+          assert.equal(computeRuntimeStaticDigest(n=>local.get(n)),computeRuntimeStaticDigest(n=>live.get(n)));
+          const r=await fetch(base+'api/shared/state',{redirect:'error'});assert.equal(r.status,401);assert.match(r.headers.get('cache-control'),/no-store/i);await r.body.cancel();
+          NODE
+      - name: Assert workflow bootstrap cannot authorize itself as docs-only
+        env:
+          SOP_PROJECT: logbook
+          SOP_BASE: ec92b28a618d515ffcd966f74fda84e84427ae9d
+          SOP_HEAD: ${{ github.sha }}
+        run: test "$(node scripts/sop-release-ci.mjs)" = 'lane=product'
+      - run: npx playwright install --with-deps chromium webkit
+      - name: Actual exact staged guide, both engines, no egress
+        env:
+          SOP_PROJECT: logbook
+          SOP_PACKAGE_ROOT: dist/shared/sop
+        run: node test/sop-only-visual.mjs

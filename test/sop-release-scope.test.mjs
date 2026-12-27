@@ -27,4 +27,3 @@ test('only exact official release schemas, including prior verified guide assets
  assert.equal(validateLiveManifest('logbook',{commit:hash('1'),runtime_static_sha256:'a'.repeat(64)}),true);
  assert.equal(validateLiveManifest('logbook',runtime),false);
 });
-
