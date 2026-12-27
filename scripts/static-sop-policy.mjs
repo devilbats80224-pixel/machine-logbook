@@ -12,6 +12,8 @@ export function assertStaticSop(html,css,official){
  // CSS cannot load resources, use escaped identifiers, or add unknown directives.
  const checkedCss=css.replace(/\/\*[^]*?\*\//gu,'');
  if(/[\\]/u.test(checkedCss)||/\b(?:url|image-set|expression|paint|behavior|-moz-binding)\s*[:(]/iu.test(checkedCss)||/@(?!media\b|page\b)/iu.test(checkedCss)||/\/\*/u.test(checkedCss))throw Error('SOP inert policy: external or executable CSS');
+ const safeFunctions=new Set(['media','linear-gradient','minmax','rgba','var','calc','min','max','clamp','rgb','hsl','hsla','repeat','radial-gradient','conic-gradient']);
+ if([...checkedCss.matchAll(/([a-z_-][a-z0-9_-]*)\s*\(/giu)].some(m=>!safeFunctions.has(m[1].toLowerCase())))throw Error('SOP inert policy: unsupported CSS function');
  const stack=[];let end='<!doctype html>'.length,metas=[],styles=0,main=0;const ids=new Set(),links=[],labels=[];
  for(const match of html.matchAll(/<\/?[a-z][a-z0-9]*(?: [a-z][a-z0-9-]*="[^"<>]*")*>/gu)){
   if(match.index<end)continue;if(html.slice(end,match.index).includes('<'))throw Error('SOP inert policy: malformed HTML');end=match.index+match[0].length;
