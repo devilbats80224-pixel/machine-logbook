@@ -96,17 +96,28 @@ jobs:
           { node --test test/shared.integration.mjs test/role.integration.mjs test/summary-ui-contract.integration.mjs && node --test test/qualified-epoch.integration.mjs; } 2>&1 | tee pg17.log
       - name: Install Chromium
         run: npx playwright install --with-deps chromium
+      - name: Install pinned WebKit for dual-engine responsive regression
+        run: npx playwright install --with-deps webkit
       - name: Verify normal paged editor in mobile-sized browser on PG17
         shell: bash
         run: |
           set -o pipefail
           npx playwright test browser/normal-paged-editor.spec.mjs --reporter=line 2>&1 | tee pg17-ui.log
+      - name: Actual shared edit, archive, invite and guide at four mobile widths
+        shell: bash
+        run: |
+          set -o pipefail
+          audit_tmp="$(mktemp -d)"
+          trap 'rm -rf -- "$audit_tmp"' EXIT
+          umask 077
+          openssl req -x509 -newkey rsa:2048 -nodes -days 1 -sha256 -subj '/CN=localhost' -addext 'subjectAltName=IP:127.0.0.1,DNS:localhost' -keyout "$audit_tmp/fixture.key" -out "$audit_tmp/fixture.pem" 2>/dev/null
+          (SOP_CAPTURE_DIR="$audit_tmp/app" SOP_FIXTURE_TLS_KEY="$audit_tmp/fixture.key" SOP_FIXTURE_TLS_CERT="$audit_tmp/fixture.pem" node browser/responsive-mobile-audit.mjs && SOP_CAPTURE_DIR="$audit_tmp/guide" node browser/guide-viewport-audit.mjs) 2>&1 | tee pg17-responsive.log
       - name: Summarize first evidenced PG17 failure
         if: failure()
         run: |
           echo '### PostgreSQL 17.12 synthetic package failure' >> "$GITHUB_STEP_SUMMARY"
           echo 'Expected: exact PG17.12 boot, protected reads and editor mutation readback on the normal package.' >> "$GITHUB_STEP_SUMMARY"
-          for log in pg17.log pg17-ui.log; do
+          for log in pg17.log pg17-ui.log pg17-responsive.log; do
             if [ -s "$log" ]; then tail -n 65 "$log" >> "$GITHUB_STEP_SUMMARY"; fi
           done
   ios-simulator-safari:
