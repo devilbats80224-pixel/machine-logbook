@@ -1,13 +1,18 @@
 #!/usr/bin/env bash
 set -euo pipefail
 [[ ${GITHUB_ACTIONS:-} == true && ${RUNNER_OS:-} == macOS && ${RUNNER_TEMP:-} == /* ]] || { echo 'Only disposable hosted macOS CI may start this fixture'; exit 2; }
+source "${BASH_SOURCE[0]%/*}/ci-ios-pg17.sh"
 tmp=$(mktemp -d "$RUNNER_TEMP/logbook-ios.XXXXXX")
 sim= pg= driver=
 cleanup(){
   [[ -z "$driver" ]] || kill "$driver" 2>/dev/null || true
   [[ -z "$sim" ]] || { xcrun simctl shutdown "$sim" >/dev/null 2>&1 || true; xcrun simctl delete "$sim" >/dev/null 2>&1 || true; }
-  [[ -z "$pg" || ! -s "$tmp/pg/postmaster.pid" ]] || "$pg/pg_ctl" -D "$tmp/pg" -m fast -w stop >/dev/null 2>&1 || true
+  local pg_cleanup=0
+  [[ -z "$pg" || ! -s "$tmp/pg/postmaster.pid" ]] || "$pg/pg_ctl" -D "$tmp/pg" -m fast -w stop >/dev/null 2>&1 || pg_cleanup=1
+  # Attempt exact read-only mount cleanup independently. Never remove a still-mounted path.
+  pg17_unmount || { echo "Native PG17 test mount detach failed"; return 1; }
   rm -rf "$tmp"
+  return "$pg_cleanup"
 }
 trap cleanup EXIT
 trap 'exit 130' INT
@@ -15,22 +20,34 @@ trap 'exit 143' TERM
 echo 'Setup: exact public portal HTML (read only)'
 curl -fsSL --max-time 20 --retry 1 https://devilbats80224-pixel.github.io/LYWU/ -o "$tmp/portal.html"
 
+# The official Intel pool is a host-capacity alternative only. Keep the
+# same current Xcode and native iOS/iPhone simulator runtime, fail closed.
+[[ "$(uname -m)" == x86_64 ]]
+[[ "$(sw_vers -productVersion)" == 26.* ]]
+xcode_version="$(xcodebuild -version)"
+printf '%s\n' "$xcode_version"
+grep -qx 'Xcode 26.6' <<<"$xcode_version"
+grep -qx 'Build version 17F113' <<<"$xcode_version"
+runtime=$(xcrun simctl list runtimes --json | node --input-type=module -e '
+ let s="";for await(const p of process.stdin)s+=p;
+ const ios=JSON.parse(s).runtimes.filter(x=>x.isAvailable===true&&x.identifier==="com.apple.CoreSimulator.SimRuntime.iOS-26-5"&&x.version==="26.5");
+ if(ios.length!==1)throw Error("Required installed iOS 26.5 runtime unavailable; no fallback or desktop Safari");
+ console.log(ios[0].identifier);')
+xcrun simctl list devicetypes --json | node --input-type=module -e '
+ let s="";for await(const p of process.stdin)s+=p;
+ const devices=JSON.parse(s).devicetypes.filter(x=>x.identifier==="com.apple.CoreSimulator.SimDeviceType.iPhone-17");
+ if(devices.length!==1)throw Error("Required iPhone 17 simulator device type unavailable");'
+printf 'Attested native host x86_64, Xcode 26.6 build 17F113, runtime %s, iPhone 17.\n' "$runtime"
+
 echo 'Setup: synthetic, loopback-only PostgreSQL 17'
-export HOMEBREW_NO_AUTO_UPDATE=1
-pg="$(brew --prefix postgresql@17)/bin"
-[[ -x "$pg/initdb" ]] || brew install postgresql@17
-"$pg/postgres" --version | grep -E '^postgres \(PostgreSQL\) 17\.'
+pg17_prepare "$tmp"
+pg="$PG17_BIN"
+"$pg/postgres" --version | grep -E '^postgres \(PostgreSQL\) 17\.12'
 "$pg/initdb" -D "$tmp/pg" -U logbook_ci --auth=trust --no-instructions > "$tmp/pg-init.log"
 "$pg/pg_ctl" -D "$tmp/pg" -l "$tmp/pg.log" -o '-h 127.0.0.1 -p 55173 -k /tmp' -w start >/dev/null
 "$pg/createdb" -h 127.0.0.1 -p 55173 -U logbook_ci logbook_ci
 
 echo 'Setup: unique iPhone Simulator with a fixture CA'
-xcodebuild -version
-runtime=$(xcrun simctl list runtimes --json | node --input-type=module -e '
- let s="";for await(const p of process.stdin)s+=p;
- const ios=JSON.parse(s).runtimes.filter(x=>x.isAvailable&&x.identifier.startsWith("com.apple.CoreSimulator.SimRuntime.iOS-"));
- if(!ios.length)throw Error("Expected an installed iOS runtime, not desktop Safari");
- console.log(ios.sort((a,b)=>b.version.localeCompare(a.version,"en",{numeric:true}))[0].identifier);')
 sim=$(xcrun simctl create 'Logbook CI iPhone' com.apple.CoreSimulator.SimDeviceType.iPhone-17 "$runtime")
 [[ "$sim" =~ ^[0-9A-F-]{36}$ ]]
 xcrun simctl bootstatus "$sim" -b
