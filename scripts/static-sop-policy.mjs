@@ -10,7 +10,8 @@ export function assertStaticSop(html,css,official){
  if(typeof html!=='string'||typeof css!=='string'||!html.startsWith(START)||html.length>512*1024||css.length>128*1024)throw Error('SOP inert policy: exact early guide CSP required');
  if(!['https://machine-logbook-beta.vercel.app/','https://devilbats80224-pixel.github.io/offline-manual-translator/'].includes(official))throw Error('SOP inert policy: official destination');
  // CSS cannot load resources, use escaped identifiers, or add unknown directives.
- if(/[\\]/u.test(css)||/(?:url|image-set|expression|paint|behavior|-moz-binding)\s*[:(]/iu.test(css)||/@(?!media|page)/iu.test(css)||/\/\*/u.test(css))throw Error('SOP inert policy: external or executable CSS');
+ const checkedCss=css.replace(/\/\*[^]*?\*\//gu,'');
+ if(/[\\]/u.test(checkedCss)||/\b(?:url|image-set|expression|paint|behavior|-moz-binding)\s*[:(]/iu.test(checkedCss)||/@(?!media\b|page\b)/iu.test(checkedCss)||/\/\*/u.test(checkedCss))throw Error('SOP inert policy: external or executable CSS');
  const stack=[];let end='<!doctype html>'.length,metas=[],styles=0,main=0;const ids=new Set(),links=[],labels=[];
  for(const match of html.matchAll(/<\/?[a-z][a-z0-9]*(?: [a-z][a-z0-9-]*="[^"<>]*")*>/gu)){
   if(match.index<end)continue;if(html.slice(end,match.index).includes('<'))throw Error('SOP inert policy: malformed HTML');end=match.index+match[0].length;
