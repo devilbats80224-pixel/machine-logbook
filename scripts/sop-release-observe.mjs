@@ -3,7 +3,7 @@ import {runtimeTreeDigest,classifySopRelease} from './sop-release-scope.mjs';
 const SHA=/^[0-9a-f]{40}$/u,DIGEST=/^[0-9a-f]{64}$/u;
 const official=Object.freeze({
  translator:{origin:'https://devilbats80224-pixel.github.io',path:'/offline-manual-translator/build.json',fields:['index_sha256','sop_pdf_sha256','sop_full_sha256','sop_contextual_session_sha256']},
- logbook:{origin:'https://machine-logbook-beta.vercel.app',path:'/runtime-build.json',fields:['runtime_tree_sha256','runtime_static_sha256']}
+ logbook:{origin:'https://machine-logbook-beta.vercel.app',path:'/runtime-build.json',fields:['runtime_static_sha256']}
 });
 const git=(cwd,args)=>execFileSync('git',args,{cwd,encoding:'buffer',maxBuffer:32*1024*1024,stdio:['ignore','pipe','pipe']});
 export function readGitTree(cwd,commit){
@@ -17,6 +17,18 @@ export function readGitTree(cwd,commit){
  });
 }
 const ancestor=(cwd,a,b)=>{try{git(cwd,['merge-base','--is-ancestor',a,b]);return true;}catch{return false;}};
+export function validateLiveManifest(project,live){
+ const config=official[project];
+ if(!config||!live||typeof live!=='object'||Array.isArray(live))return false;
+ const keys=Object.keys(live).sort(),expected=['commit',...config.fields];
+ if(project==='translator'&&Object.hasOwn(live,'illustrated_sop')){
+  const m=live.illustrated_sop;
+  if(!m||typeof m!=='object'||Array.isArray(m)||!Object.hasOwn(m,'sop/index.html')||!Object.hasOwn(m,'sop/style.css')||Object.keys(m).length>200||
+  Object.entries(m).some(([p,h])=>!/^sop\/(?:index\.html|style\.css|images\/[a-z0-9]+(?:-[a-z0-9]+)*\.png)$/u.test(p)||!DIGEST.test(h)))return false;
+  expected.push('illustrated_sop');
+ }
+ return JSON.stringify(keys)===JSON.stringify(expected.sort())&&SHA.test(live.commit??'')&&config.fields.every(k=>DIGEST.test(live[k]??''));
+}
 export async function observeReleaseScope({cwd,project,base,head,fetcher=fetch}){
  const config=official[project],hold=reason=>({lane:'product',reason});
  if(!config||!SHA.test(base??'')||!SHA.test(head??''))return hold('invalid-project-or-commit');
@@ -28,10 +40,8 @@ export async function observeReleaseScope({cwd,project,base,head,fetcher=fetch})
   const reader=res.body.getReader();let size=0,parts=[];
   try{for(;;){const {done,value}=await reader.read();if(done)break;size+=value.length;if(size>8192)throw Error('Unbounded release manifest');parts.push(value);}}finally{await reader.cancel();}
   const live=JSON.parse(Buffer.concat(parts).toString('utf8'));
-  const expectedKeys=['commit',...config.fields].sort();
-  if(!live||JSON.stringify(Object.keys(live).sort())!==JSON.stringify(expectedKeys)||!SHA.test(live.commit??'')||!config.fields.every(k=>DIGEST.test(live[k]??'')))return hold('invalid-live-release');
+  if(!validateLiveManifest(project,live))return hold('invalid-live-release');
   const liveTree=readGitTree(cwd,live.commit),digest=runtimeTreeDigest(liveTree);
-  if(project==='logbook'&&live.runtime_tree_sha256!==digest)return hold('live-runtime-tree-mismatch');
   // This is only eligibility observation. The subsequent package/publish stage must stream
   // and check exact official runtime artifact bytes and verify guide package+all actual device views.
   return classifySopRelease({base,head,live:live.commit,baseTree:readGitTree(cwd,base),headTree:readGitTree(cwd,head),liveTree,liveRuntimeTree:digest,baseAncestor:ancestor(cwd,base,head),liveAncestor:ancestor(cwd,live.commit,head),sameProject:true,manifestAttested:true});

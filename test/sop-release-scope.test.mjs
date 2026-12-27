@@ -17,3 +17,14 @@ test('any runtime, workflow, verification script, unknown or nonregular guide pa
 test('unattested or stale live custody, no-op and invalid tree all force full lane',()=>{
  for(const bad of [{manifestAttested:false},{sameProject:false},{baseAncestor:false},{liveAncestor:false},{live:'main'},{liveRuntimeTree:'0'.repeat(64)},{headTree:root},{headTree:head.slice(0,-3)},{headTree:[...head,head[0]]},{headTree:[...head,row('illustrated-sop/../src/app.mjs')]}])assert.equal(classifySopRelease({...input,...bad}).lane,'product');
 });
+import {validateLiveManifest} from '../scripts/sop-release-observe.mjs';
+test('only exact official release schemas, including prior verified guide assets, are accepted',()=>{
+ const runtime={commit:hash('1'),index_sha256:'a'.repeat(64),sop_pdf_sha256:'b'.repeat(64),sop_full_sha256:'c'.repeat(64),sop_contextual_session_sha256:'d'.repeat(64)};
+ const guide={ 'sop/index.html':'e'.repeat(64),'sop/style.css':'f'.repeat(64),'sop/images/01-action-mobile.png':'0'.repeat(64)};
+ assert.equal(validateLiveManifest('translator',runtime),true);
+ assert.equal(validateLiveManifest('translator',{...runtime,illustrated_sop:guide}),true);
+ for(const x of [{...runtime,commit:'main'},{...runtime,unknown:'x'},{...runtime,illustrated_sop:{...guide,'sop/../index.html':'a'.repeat(64)}},{...runtime,illustrated_sop:{'sop/index.html':'a'.repeat(64)}}])assert.equal(validateLiveManifest('translator',x),false);
+ assert.equal(validateLiveManifest('logbook',{commit:hash('1'),runtime_static_sha256:'a'.repeat(64)}),true);
+ assert.equal(validateLiveManifest('logbook',runtime),false);
+});
+
