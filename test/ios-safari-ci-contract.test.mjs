@@ -12,6 +12,7 @@ test('CI requires native Simulator Safari and does not substitute desktop mobile
  assert.doesNotMatch(job,/continue-on-error/);
  const native=readFileSync(new URL('../scripts/ci-ios-safari.sh',import.meta.url),'utf8');
  assert.match(native,/uname -m.*x86_64/);
+ assert.doesNotMatch(native,/brew install postgresql/);assert.ok(native.includes('pg17_prepare "$tmp"'));assert.match(native,/pg17_unmount/);assert.ok(native.indexOf('Xcode 26.6')<native.indexOf('pg17_prepare'));const pg17=readFileSync(new URL('../scripts/ci-ios-pg17.sh',import.meta.url),'utf8');assert.match(pg17,/e1f45cf63f2dfc4120e9ef3caae7ffe70dade56d54b9f0e00235dce347f847c9/);assert.match(pg17,/119766608/);assert.match(pg17,/hdiutil attach -readonly -nobrowse/);assert.match(pg17,/codesign --verify --deep --strict/);assert.match(pg17,/lipo -verify_arch x86_64/);assert.match(pg17,/hdiutil detach/);
  assert.match(native,/grep -qx 'Xcode 26\.6'/);
  assert.match(native,/grep -qx 'Build version 17F113'/);
  assert.match(native,/x\.isAvailable===true&&x\.identifier==="com\.apple\.CoreSimulator\.SimRuntime\.iOS-26-5"&&x\.version==="26\.5"/);
