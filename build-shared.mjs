@@ -13,3 +13,7 @@ writeFileSync(dst+'/index.html',html);
 
 import {buildIllustratedGuide} from './scripts/illustrated-sop.mjs';
 buildIllustratedGuide('illustrated-sop',dst+'/sop');
+
+// Only formal Vercel builds publish their exact Git runtime identity. Local test builds are unchanged.
+import {writeRuntimeManifest} from './scripts/release-runtime-manifest.mjs';
+if(process.env.VERCEL==='1')writeRuntimeManifest({output:dst,commit:process.env.VERCEL_GIT_COMMIT_SHA});
