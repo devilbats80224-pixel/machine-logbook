@@ -44,6 +44,7 @@ export async function observeReleaseScope({cwd,project,base,head,fetcher=fetch})
   const liveTree=readGitTree(cwd,live.commit),digest=runtimeTreeDigest(liveTree);
   // This is only eligibility observation. The subsequent package/publish stage must stream
   // and check exact official runtime artifact bytes and verify guide package+all actual device views.
-  return classifySopRelease({base,head,live:live.commit,baseTree:readGitTree(cwd,base),headTree:readGitTree(cwd,head),liveTree,liveRuntimeTree:digest,baseAncestor:ancestor(cwd,base,head),liveAncestor:ancestor(cwd,live.commit,head),sameProject:true,manifestAttested:true});
+  const scope=classifySopRelease({base,head,live:live.commit,baseTree:readGitTree(cwd,base),headTree:readGitTree(cwd,head),liveTree,liveRuntimeTree:digest,baseAncestor:ancestor(cwd,base,head),liveAncestor:ancestor(cwd,live.commit,head),sameProject:true,manifestAttested:true});
+  return scope.lane==='docs-candidate'?Object.freeze({...scope,runtimePin:Object.freeze(Object.fromEntries(['commit',...config.fields].map(k=>[k,live[k]])))}):scope;
  }catch{return hold('release-or-tree-unavailable');}
 }
