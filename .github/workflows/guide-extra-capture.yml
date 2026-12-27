@@ -36,9 +36,15 @@ jobs:
           npx playwright install --with-deps chromium webkit
           sudo apt-get update -qq
           sudo apt-get install -y -qq fonts-noto-cjk
+      - name: Create isolated loopback-only synthetic TLS certificate
+        run: |
+          umask 077
+          openssl req -x509 -newkey rsa:2048 -nodes -days 1 -sha256 -subj '/CN=localhost' -addext 'subjectAltName=IP:127.0.0.1,DNS:localhost' -keyout "$RUNNER_TEMP/logbook-guide.key" -out "$RUNNER_TEMP/logbook-guide.pem" 2>/dev/null
       - name: Real synthetic edits archive restoration and scoped invitation revocation
         env:
           SOP_CAPTURE_DIR: ${{ runner.temp }}/logbook-extra-guide
+          SOP_FIXTURE_TLS_KEY: ${{ runner.temp }}/logbook-guide.key
+          SOP_FIXTURE_TLS_CERT: ${{ runner.temp }}/logbook-guide.pem
         run: node browser/guide-extra-capture.mjs
       - uses: actions/upload-artifact@v4
         with:
