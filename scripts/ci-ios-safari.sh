@@ -19,6 +19,8 @@ trap 'exit 130' INT
 trap 'exit 143' TERM
 echo 'Setup: exact public portal HTML (read only)'
 curl -fsSL --max-time 20 --retry 1 https://devilbats80224-pixel.github.io/LYWU/ -o "$tmp/portal.html"
+# Fail fast on the actual current portal card before any expensive hosted setup.
+node --input-type=module -e 'import{readFileSync}from"node:fs";import{extractMachinePortalCard}from"./test/machine-portal-card.mjs";extractMachinePortalCard(readFileSync(process.argv[1],"utf8"));console.log("Exact current machine portal card preflight PASS")' "$tmp/portal.html"
 
 # The official Intel pool is a host-capacity alternative only. Keep the
 # same current Xcode and native iOS/iPhone simulator runtime, fail closed.

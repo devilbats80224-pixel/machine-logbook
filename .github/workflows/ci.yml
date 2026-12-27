@@ -6,7 +6,73 @@ on:
 permissions:
   contents: read
 jobs:
+  release-scope:
+    name: Prove current release scope
+    runs-on: ubuntu-24.04
+    outputs:
+      lane: ${{ steps.scope.outputs.lane }}
+      runtime: ${{ steps.scope.outputs.runtime }}
+      runtime_pin: ${{ steps.scope.outputs.runtime_pin }}
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-node@v5
+        with:
+          node-version: '24'
+      - name: Classify with the previously committed guard, fail closed
+        id: scope
+        env:
+          SOP_PROJECT: logbook
+          SOP_BASE: ${{ github.event.pull_request.base.sha || github.event.before }}
+          SOP_HEAD: ${{ github.sha }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          temp="$(mktemp -d)"
+          trap 'rm -rf -- "$temp"' EXIT
+          # Never execute a proposed classifier to authorize its own reduced scope.
+          if [[ "$SOP_BASE" =~ ^[a-f0-9]{40}$ ]] && [[ "$(git rev-parse HEAD)" = "$SOP_HEAD" ]] &&
+             git show "$SOP_BASE:scripts/sop-release-ci.mjs" > "$temp/sop-release-ci.mjs" &&
+             git show "$SOP_BASE:scripts/sop-release-observe.mjs" > "$temp/sop-release-observe.mjs" &&
+             git show "$SOP_BASE:scripts/sop-release-scope.mjs" > "$temp/sop-release-scope.mjs" &&
+             node "$temp/sop-release-ci.mjs" > "$temp/result"; then
+            cat "$temp/result" >> "$GITHUB_OUTPUT"
+          else
+            printf 'lane=product\n' >> "$GITHUB_OUTPUT"
+          fi
+
+  sop-docs:
+    name: SOP-only actual package and dual-device acceptance
+    needs: release-scope
+    if: needs.release-scope.outputs.lane == 'docs-candidate'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v5
+        with:
+          node-version: '24'
+      - run: npm ci --ignore-scripts
+      - run: node --test test/static-sop-policy.test.mjs test/sop-release-scope.test.mjs test/release-runtime-manifest.test.mjs test/verify-sop-runtime-equivalence.test.mjs test/illustrated-sop.test.mjs
+      - run: npm run build:shared
+      - name: Verify unchanged live runtime and anonymous API denial
+        env:
+          SOP_RUNTIME_PIN: ${{ needs.release-scope.outputs.runtime_pin }}
+        run: node scripts/verify-sop-runtime-equivalence.mjs
+      - run: npx playwright install --with-deps chromium webkit
+      - name: Actual Chromium and WebKit package view, all links and responsive sizes
+        env:
+          SOP_PROJECT: logbook
+          SOP_PACKAGE_ROOT: dist/shared/sop
+        run: node test/sop-only-visual.mjs
+
   regression:
+    needs: release-scope
+    if: ${{ always() && needs.release-scope.outputs.lane != 'docs-candidate' }}
     runs-on: ubuntu-latest
     env:
       LOGBOOK_TEST_DATABASE_URL: postgres://logbook_ci:synthetic-ci-only@127.0.0.1:5432/logbook_ci
@@ -63,6 +129,8 @@ jobs:
           name: machine-logbook-demo
           path: dist/index.html
   regression-pg17:
+    needs: release-scope
+    if: ${{ always() && needs.release-scope.outputs.lane != 'docs-candidate' }}
     runs-on: ubuntu-latest
     timeout-minutes: 10
     env:
@@ -128,6 +196,8 @@ jobs:
             if [ -s "$log" ]; then tail -n 65 "$log" >> "$GITHUB_STEP_SUMMARY"; fi
           done
   ios-simulator-safari:
+    needs: release-scope
+    if: ${{ always() && needs.release-scope.outputs.lane != 'docs-candidate' }}
     name: Native iOS Simulator Safari invite lifecycle
     runs-on: macos-26-intel
     timeout-minutes: 20
@@ -183,3 +253,22 @@ jobs:
         if: failure()
         run: |
           echo 'Expected: exact unchanged synthetic app, five red-boxed mobile screenshots, zero external requests. Actual: inspect first red capture or dependency step; no screenshot claim on failure.' >> "$GITHUB_STEP_SUMMARY"
+
+  release-acceptance:
+    name: Exact release acceptance
+    needs: [release-scope, sop-docs, regression, regression-pg17, ios-simulator-safari]
+    if: always()
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Require actual SOP package only for proven unchanged deployed runtime
+        if: needs.release-scope.outputs.lane == 'docs-candidate'
+        env:
+          RESULT: ${{ needs.sop-docs.result }}
+        run: test "$RESULT" = success
+      - name: Require every existing product gate for all other changes
+        if: needs.release-scope.outputs.lane != 'docs-candidate'
+        env:
+          REGRESSION: ${{ needs.regression.result }}
+          PG17: ${{ needs.regression-pg17.result }}
+          IOS: ${{ needs.ios-simulator-safari.result }}
+        run: test "$REGRESSION" = success && test "$PG17" = success && test "$IOS" = success
