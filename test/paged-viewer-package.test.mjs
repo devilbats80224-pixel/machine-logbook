@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import {mkdtemp,cp,readFile,rm,readdir} from 'node:fs/promises';
+import {mkdtemp,cp,readFile,rm,readdir,mkdir} from 'node:fs/promises';
 import {execFileSync} from 'node:child_process';
 import {tmpdir} from 'node:os';
 import {pathToFileURL} from 'node:url';
@@ -8,11 +8,16 @@ import {join} from 'node:path';
 test('normal shared package mounts the bounded viewer and preserves filters without fixture assets',async()=>{
  const dir=await mkdtemp(join(tmpdir(),'logbook-viewer-package-'));
  try{
-  for(const part of ['web','prototype','build-shared.mjs'])await cp(new URL('../'+part,import.meta.url),join(dir,part),{recursive:true});
+  for(const part of ['web','prototype','build-shared.mjs','illustrated-sop'])await cp(new URL('../'+part,import.meta.url),join(dir,part),{recursive:true});
+  await mkdir(join(dir,'scripts'));await cp(new URL('../scripts/illustrated-sop.mjs',import.meta.url),join(dir,'scripts/illustrated-sop.mjs'));
   const build=args=>execFileSync(process.execPath,['build-shared.mjs',...args],{cwd:dir});
   build([]);
   const stage=join(dir,'dist/shared');
-  assert.deepEqual((await readdir(stage)).sort(),['app.mjs','bound-editor.mjs','bounded-record-lifecycle.mjs','core.mjs','index.html','paged-viewer.mjs','style.css','summary-contract.mjs','summary-ui.mjs','summary-view.mjs']);
+  assert.deepEqual((await readdir(stage)).sort(),['app.mjs','bound-editor.mjs','bounded-record-lifecycle.mjs','core.mjs','index.html','paged-viewer.mjs','sop','style.css','summary-contract.mjs','summary-ui.mjs','summary-view.mjs']);
+  assert.deepEqual((await readdir(join(stage,'sop'))).sort(),['images','index.html','style.css']);
+  for(const name of ['index.html','style.css','images/01-new.png','images/02-action.png','images/03-save.png','images/04-search.png']){
+   assert.deepEqual(await readFile(join(stage,'sop',name)),await readFile(new URL('../illustrated-sop/'+name,import.meta.url)));
+  }
   assert.doesNotMatch(await readFile(join(stage,'index.html'),'utf8'),/logbook-viewer-presentation/u);
   const {mountPagedViewer,viewerRequest}=await import(pathToFileURL(join(stage,'paged-viewer.mjs')));
   const doc={createElement(tag){return {tag,ownerDocument:doc,children:[],attrs:{},append(...items){this.children.push(...items);},
