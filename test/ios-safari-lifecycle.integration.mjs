@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import {execFileSync} from 'node:child_process';
 import {startNativeSafariSession} from './native-safari-session-recovery.mjs';
+import {extractMachinePortalCard} from './machine-portal-card.mjs';
 import {createServer} from 'node:https';
 import {readFile} from 'node:fs/promises';
 import {basename,join} from 'node:path';
@@ -91,8 +92,7 @@ const cookieValue=r=>{const v=r.headers.get('set-cookie')?.split(';')[0];assert.
 try{
  const tls={key:await readFile(join(dir,'server.key')),cert:await readFile(join(dir,'server.pem'))};
  const launcher=await readFile(join(dir,'portal.html'),'utf8');
- const anchors=[...launcher.matchAll(/<a\b[^>]*\bhref="https:\/\/machine-logbook-beta\.vercel\.app\/"[^>]*>\s*開啟機台日誌\s*<\/a>/gu)];
- assert.equal(anchors.length,1,'Expected the exact current portal card linking to the clean Vercel root');
+ const portalCard=extractMachinePortalCard(launcher);
  const config=JSON.parse(await readFile(new URL('../vercel.json',import.meta.url),'utf8'));
  assert.equal(config.buildCommand,'npm run build:shared');
  assert.equal(config.outputDirectory,'dist/shared');
@@ -142,7 +142,7 @@ try{
    'Cache-Control':'no-store'
   }).end('<!doctype html><html lang="zh-Hant-TW"><meta name="viewport" content="width=device-width, initial-scale=1">'+
     (req.url==='/LYWU/'?
-     '<title>機台日誌入口測試</title>'+anchors[0][0].replace('https://machine-logbook-beta.vercel.app/',origin+'/'):
+     '<title>機台日誌入口測試</title>'+portalCard.cardHTML.replace(portalCard.anchorHTML,portalCard.anchorHTML.replace(portalCard.href,origin+'/')):
      req.url.endsWith('?activated=1')?'<title>iOS control submitted</title><p id="activated">Native iOS form submitted</p>':
      '<title>iOS disclosure control</title><details id="probe"><summary>Fixture disclosure</summary><form action="/input-probe"><input type="hidden" name="activated" value="1"><button id="revealed">Submit fixture</button></form></details>')+'</html>');
  });
@@ -202,6 +202,8 @@ try{
   await go(portal);
   const expectedHref=await page("return document.querySelector('a.btn')?.href;");
   assert.equal(expectedHref,origin+'/','Expected the mirrored public portal link to target the exact unadorned root');
+  assert.equal(await page("return document.querySelector('article.card h3')?.textContent.trim()"),'機台日誌');
+  assert.equal(await page("return document.querySelector('article.card a.btn')?.textContent.trim()"),'開啟APP頁面');
   await click('a.btn');
   await until(async()=>await page('return location.origin===arguments[0]&&location.pathname==="/";',origin),'entry at isolated logbook root');
  };
