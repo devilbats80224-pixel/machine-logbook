@@ -24,7 +24,7 @@ jobs:
       - name: Classify with the previously committed guard, fail closed
         id: scope
         env:
-          SOP_logbook: logbook
+          SOP_PROJECT: logbook
           SOP_BASE: ${{ github.event.pull_request.base.sha || github.event.before }}
           SOP_HEAD: ${{ github.sha }}
         shell: bash
@@ -40,8 +40,7 @@ jobs:
              node "$temp/sop-release-ci.mjs" > "$temp/result"; then
             cat "$temp/result" >> "$GITHUB_OUTPUT"
           else
-            printf 'lane=product
-' >> "$GITHUB_OUTPUT"
+            printf 'lane=product\n' >> "$GITHUB_OUTPUT"
           fi
 
   sop-docs:
