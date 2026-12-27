@@ -16,7 +16,7 @@ pg17_prepare(){
   PG17_BIN="$app/Contents/Versions/17/bin"
   for name in postgres initdb pg_ctl createdb psql; do
     [[ -x "$PG17_BIN/$name" ]]
-    lipo -verify_arch x86_64 "$PG17_BIN/$name"
+    lipo "$PG17_BIN/$name" -verify_arch x86_64
     version="$("$PG17_BIN/$name" --version)"
     grep -Eq '^.*\(PostgreSQL\) 17\.12([[:space:]].*)?$' <<<"$version"
   done
