@@ -7,8 +7,8 @@ import {join} from 'node:path';
 const out=process.env.SOP_CAPTURE_DIR;if(!out)throw Error('Specify isolated hosted screenshot directory');await mkdir(out,{recursive:true});assert.deepEqual(await readdir(out),[]);
 const H=b=>createHash('sha256').update(b).digest('hex'),captures=[],source={html:H(await readFile('dist/shared/index.html')),app:H(await readFile('dist/shared/app.mjs')),css:H(await readFile('dist/shared/style.css'))};
 const tls={key:await readFile(process.env.SOP_FIXTURE_TLS_KEY),cert:await readFile(process.env.SOP_FIXTURE_TLS_CERT)};
-const only=process.env.SOP_CAPTURE_ONLY||null;if(only!==null)assert.equal(only,"05-edit-mobile");
-for(const mobile of only?[true]:[false,true]){
+const only=process.env.SOP_CAPTURE_ONLY||null;if(only!==null)assert.equal(only,"06-restore-pair");
+for(const mobile of [false,true]){
  const mode=mobile?'mobile':'desktop',f=await runFixture({normalPackage:true,tls});let browser,context,visitor,phase="browser-boot";
  try{
   browser=await (mobile?webkit:chromium).launch();const opts={...mobile?devices['iPhone 13']:{viewport:{width:1280,height:840}},serviceWorkers:'block',ignoreHTTPSErrors:true};
@@ -18,14 +18,15 @@ for(const mobile of only?[true]:[false,true]){
   phase="owner-session";
   await p.goto(f.origin+'/#invite='+f.roles.owner.token);await expect(p.getByRole('heading',{name:'查紀錄'})).toBeVisible();assert.equal(p.url(),f.origin+'/');
   async function shot(file,target,label){
-   if(only&&file+'-'+mode!==only)return;
+   if(file!=='06-restore')return;
    await expect(p.locator('#feedback')).toHaveText('',{timeout:6000});
    await target.evaluate(el=>el.scrollIntoView({block:'center',inline:'nearest'}));
    await target.scrollIntoViewIfNeeded();let b=await target.boundingBox(),v=p.viewportSize();assert.ok(b&&v);
    if(b.y<65||b.y+b.height>v.height-5){await target.evaluate(el=>el.scrollIntoView({block:'center',inline:'nearest'}));b=await target.boundingBox();}
    assert.ok(b&&b.x>=0&&b.y>=0&&b.x+b.width<=v.width+2&&b.y+b.height<=v.height+2,'visible actual operation '+file);
-   await p.evaluate(({b,label})=>{const box=document.createElement('div');box.id='guide-callout';Object.assign(box.style,{position:'fixed',zIndex:'2147483647',pointerEvents:'none',boxSizing:'border-box',border:'3px solid #c92026',borderRadius:'6px',left:Math.max(0,b.x-2)+'px',top:Math.max(0,b.y-2)+'px',width:(b.width+4)+'px',height:(b.height+4)+'px'});const tag=document.createElement('span');Object.assign(tag.style,{position:'absolute',left:'0',top:b.y<28?'0px':'-22px',background:'#c92026',color:'#fff',font:'bold 12px sans-serif',padding:'2px 4px',whiteSpace:'nowrap'});tag.textContent=label;box.append(tag);document.body.append(box);},{b,label});
-   const name=file+'-'+mode+'.png',png=await p.screenshot({scale:'css',animations:'disabled'});await p.evaluate(()=>document.getElementById('guide-callout')?.remove());assert.ok(png.length>9000);await writeFile(join(out,name),png,{flag:'wx'});captures.push({name,sha256:H(png),bytes:png.length,dimensions:[png.readUInt32BE(16),png.readUInt32BE(20)],mode});
+   const geometry=await target.evaluate(el=>{const b=el.getBoundingClientRect(),v={width:innerWidth,height:innerHeight},header=Math.max(0,...[...document.querySelectorAll('*')].filter(x=>{const r=x.getBoundingClientRect(),p=getComputedStyle(x).position;return(p==='sticky'||p==='fixed')&&r.top<=2&&r.bottom>0&&r.width>innerWidth*.5;}).map(x=>x.getBoundingClientRect().bottom)),cy=b.y+b.height/2,frame={x:b.x-2,y:b.y-2,width:b.width+4,height:b.height+4},badge={x:b.right+19,y:cy-11,width:22,height:22},hit=document.elementFromPoint(b.x+b.width/2,cy),bh=document.elementFromPoint(badge.x+11,badge.y+11);if(!(hit===el||el.contains(hit))||!bh||bh.closest('button,input,select,textarea,label,a')||frame.y<header+6||badge.x+22>v.width-6||frame.y+frame.height>v.height-6)throw Error('Restore target or badge overlaps actual control');return{frame,badge,leader:{x:frame.x+frame.width,y:cy,width:badge.x-frame.x-frame.width},headerBottom:header,actualHit:true,button:{x:b.x,y:b.y,width:b.width,height:b.height}};});
+   await p.evaluate(q=>{const layer=document.createElement('div');layer.id='guide-callout';Object.assign(layer.style,{position:'fixed',inset:'0',zIndex:'2147483647',pointerEvents:'none'});const frame=document.createElement('div');Object.assign(frame.style,{position:'absolute',left:q.frame.x+'px',top:q.frame.y+'px',width:q.frame.width+'px',height:q.frame.height+'px',border:'3px solid #c92026',borderRadius:'5px',boxSizing:'border-box'});const leader=document.createElement('div');Object.assign(leader.style,{position:'absolute',left:q.leader.x+'px',top:q.leader.y+'px',width:q.leader.width+'px',height:'2px',background:'#c92026'});const badge=document.createElement('div');badge.textContent='6';Object.assign(badge.style,{position:'absolute',left:q.badge.x+'px',top:q.badge.y+'px',width:'22px',height:'22px',borderRadius:'50%',background:'#c92026',color:'white',textAlign:'center',font:'700 14px/22px sans-serif'});layer.append(frame,leader,badge);document.body.append(layer);},geometry);
+   const name=file+'-'+mode+'.png',png=await p.screenshot({scale:'css',animations:'disabled'});await p.evaluate(()=>document.getElementById('guide-callout')?.remove());assert.ok(png.length>9000);await writeFile(join(out,name),png,{flag:'wx'});captures.push({name,sha256:H(png),bytes:png.length,dimensions:[png.readUInt32BE(16),png.readUInt32BE(20)],mode,geometry});
   }
   const openGroup=async()=>{
    const g=p.getByRole('button',{name:'DEMO-FAMILY · 已載入 1',exact:true});await g.waitFor();if(await g.getAttribute('aria-expanded')==='false')await g.click();
