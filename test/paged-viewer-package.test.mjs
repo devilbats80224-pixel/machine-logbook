@@ -10,7 +10,7 @@ test('normal shared package mounts the bounded viewer and preserves filters with
  const dir=await mkdtemp(join(tmpdir(),'logbook-viewer-package-'));
  try{
   for(const part of ['web','prototype','build-shared.mjs','illustrated-sop'])await cp(new URL('../'+part,import.meta.url),join(dir,part),{recursive:true});
-  await mkdir(join(dir,'scripts'));await cp(new URL('../scripts/illustrated-sop.mjs',import.meta.url),join(dir,'scripts/illustrated-sop.mjs'));
+  await mkdir(join(dir,'scripts'));for(const file of ['illustrated-sop.mjs','static-sop-policy.mjs','release-runtime-manifest.mjs'])await cp(new URL('../scripts/'+file,import.meta.url),join(dir,'scripts',file));
   const build=args=>execFileSync(process.execPath,['build-shared.mjs',...args],{cwd:dir});
   build([]);
   const stage=join(dir,'dist/shared');
