@@ -6,11 +6,11 @@ import {execFileSync} from 'node:child_process';
 import {setTimeout as delay} from 'node:timers/promises';
 import {startNativeSafariSession} from './native-safari-session-recovery.mjs';
 import {verifyNativeInitialPageReady} from './native-initial-page-ready.mjs';
-assert.equal(process.env.GITHUB_ACTIONS,'true');assert.equal(process.env.RUNNER_OS,'macOS');assert.equal(process.arch,'arm64');
+assert.equal(process.env.GITHUB_ACTIONS,'true');assert.equal(process.env.RUNNER_OS,'macOS');assert.equal(process.arch,'x64');
 const dir=process.env.LOGBOOK_CI_IOS_FIXTURE,udid=process.env.LOGBOOK_CI_IOS_UDID;
 assert.ok(dir?.startsWith(process.env.RUNNER_TEMP+'/logbook-ios.'));assert.match(udid??'',/^[0-9A-F-]{36}$/);
-let session,server,startAt=null,stage='prepare exact native ARM loopback qualification';const receipt={nativeSession:false,ready:false,requests:[],readback:false};
-const report=()=>({stage,arm64:true,qualificationOnly:true,nativeSession:receipt.nativeSession,ready:receipt.ready,requestCount:receipt.requests.length,finished:receipt.requests.filter(q=>q.finishMs!==undefined).length,readback:receipt.readback,requests:receipt.requests});
+let session,server,startAt=null,stage='prepare exact native Intel loopback qualification';const receipt={nativeSession:false,ready:false,requests:[],readback:false};
+const report=()=>({stage,x86_64:true,qualificationOnly:true,nativeSession:receipt.nativeSession,ready:receipt.ready,requestCount:receipt.requests.length,finished:receipt.requests.filter(q=>q.finishMs!==undefined).length,readback:receipt.readback,requests:receipt.requests});
 async function webdriver(method,path,data){const r=await fetch('http://127.0.0.1:4467'+(session?'/session/'+session:'')+path,{method,signal:AbortSignal.timeout(method==='POST'&&path==='/url'?90000:45000),...(data!==undefined?{headers:{'Content-Type':'application/json'},body:JSON.stringify(data)}:{})});const b=await r.json();if(!r.ok||b.value?.error)throw Error('Safari WebDriver '+method+' '+path+' returned '+r.status+' '+String(b.value?.error??'')+' '+String(b.value?.message??''));return b.value;}
 const page=(script)=>webdriver('POST','/execute/sync',{script,args:[]});
 try{
@@ -23,5 +23,5 @@ try{
  stage='one same-session native initial document readiness';await verifyNativeInitialPageReady(()=>page("return {readyState:document.readyState,nativeIphone:/iPhone.*Mobile.*Safari/i.test(navigator.userAgent)};"));receipt.ready=true;
  stage='native Safari loopback HTTPS navigation';startAt=performance.now();await webdriver('POST','/url',{url});assert.ok(receipt.requests.some(q=>q.nativeIphone&&q.finishMs!==undefined&&q.status===200));
  stage='same native Safari actual synthetic document readback';assert.equal(await page("return document.querySelector('#fixture')?.textContent==='Synthetic native iPhone qualification'&&/iPhone.*Mobile.*Safari/i.test(navigator.userAgent);"),true);receipt.readback=true;
- stage='qualified ARM native platform only';console.log(JSON.stringify(report()));
-}catch(error){console.error(JSON.stringify(report()));console.error('First failing ARM qualification phase: '+stage+'; '+String(error?.message??error).slice(0,500));process.exitCode=1;}finally{if(session)await webdriver('DELETE','').catch(()=>{});if(server?.listening)await new Promise(r=>{server.closeAllConnections();server.close(r);});}
+ stage='qualified Intel native platform only';console.log(JSON.stringify(report()));
+}catch(error){console.error(JSON.stringify(report()));console.error('First failing Intel qualification phase: '+stage+'; '+String(error?.message??error).slice(0,500));process.exitCode=1;}finally{if(session)await webdriver('DELETE','').catch(()=>{});if(server?.listening)await new Promise(r=>{server.closeAllConnections();server.close(r);});}

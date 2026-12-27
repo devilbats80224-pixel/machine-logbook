@@ -22,9 +22,9 @@ curl -fsSL --max-time 20 --retry 1 https://devilbats80224-pixel.github.io/LYWU/ 
 # Fail fast on the actual current portal card before any expensive hosted setup.
 node --input-type=module -e 'import{readFileSync}from"node:fs";import{extractMachinePortalCard}from"./test/machine-portal-card.mjs";extractMachinePortalCard(readFileSync(process.argv[1],"utf8"));console.log("Exact current machine portal card preflight PASS")' "$tmp/portal.html"
 
-# The official ARM pool is a host-capacity alternative only. Keep the
+# The official Intel pool is a host-capacity alternative only. Keep the
 # same current Xcode and native iOS/iPhone simulator runtime, fail closed.
-[[ "$(uname -m)" == arm64 ]]
+[[ "$(uname -m)" == x86_64 ]]
 [[ "$(sw_vers -productVersion)" == 26.* ]]
 xcode_version="$(xcodebuild -version)"
 printf '%s\n' "$xcode_version"
@@ -39,7 +39,7 @@ xcrun simctl list devicetypes --json | node --input-type=module -e '
  let s="";for await(const p of process.stdin)s+=p;
  const devices=JSON.parse(s).devicetypes.filter(x=>x.identifier==="com.apple.CoreSimulator.SimDeviceType.iPhone-17");
  if(devices.length!==1)throw Error("Required iPhone 17 simulator device type unavailable");'
-printf 'Attested native host arm64, Xcode 26.6 build 17F113, runtime %s, iPhone 17.\n' "$runtime"
+printf 'Attested native host x86_64, Xcode 26.6 build 17F113, runtime %s, iPhone 17.\n' "$runtime"
 
 echo 'Setup: synthetic, loopback-only PostgreSQL 17'
 pg17_prepare "$tmp"
@@ -91,4 +91,4 @@ export LOGBOOK_TEST_DATABASE_URL=postgres://logbook_ci@127.0.0.1:55173/logbook_c
 export LOGBOOK_CI_IOS_UDID="$sim" LOGBOOK_CI_IOS_FIXTURE="$tmp" NODE_EXTRA_CA_CERTS="$tmp/ca.pem"
 
 "$pg/psql" -h 127.0.0.1 -p 55173 -U logbook_ci -d logbook_ci -Atc 'SHOW server_version' | grep -E '^17\.12([[:space:]].*)?$'
-node test/native-ios-arm-qualification.mjs
+node test/native-ios-intel-qualification.mjs
