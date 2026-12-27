@@ -1,9 +1,12 @@
 import {test,expect} from '@playwright/test';
-import {pathToFileURL} from 'node:url';
+import {createServer} from 'node:http';import {readFile} from 'node:fs/promises';import {guideFiles} from '../scripts/illustrated-sop.mjs';
 import {resolve} from 'node:path';
 test('illustrated guide actual phone viewport shows readable focused desktop controls and mobile screenshots',async({page})=>{
  await page.setViewportSize({width:390,height:844});
- await page.goto(pathToFileURL(resolve('dist/shared/sop/index.html')).href);
+ const config=JSON.parse(await readFile('vercel.json','utf8')),csp=config.headers.flatMap(h=>h.headers).find(h=>h.key.toLowerCase()==='content-security-policy')?.value;expect(csp).toContain("style-src 'self'");
+ const server=createServer(async(req,res)=>{const name=req.url?.slice(1);if(!guideFiles.includes(name)){res.writeHead(404).end();return;}const b=await readFile(resolve('dist/shared/sop',name));res.writeHead(200,{'Content-Security-Policy':csp,'Content-Type':name.endsWith('.png')?'image/png':name.endsWith('.css')?'text/css':'text/html'});res.end(b);});
+ await new Promise(r=>server.listen(0,'127.0.0.1',r));try{
+ await page.goto('http://127.0.0.1:'+server.address().port+'/index.html');
  const desktop=page.locator('figure.desktop .focus'),mobile=page.locator('figure.mobile');
  await expect(desktop).toHaveCount(15);await expect(mobile).toHaveCount(15);
  for(const box of await desktop.all()){
@@ -13,4 +16,5 @@ test('illustrated guide actual phone viewport shows readable focused desktop con
  }
  for(const f of await mobile.all()){await expect(f.locator('figcaption')).toContainText('手機操作');await expect(f.locator('img')).toBeVisible();}
  expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);
+ }finally{await new Promise(r=>server.close(r));}
 });
