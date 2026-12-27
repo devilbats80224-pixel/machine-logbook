@@ -31,7 +31,9 @@ test('native Safari failure reporting identifies session creation, navigation, a
  const driver=readFileSync(new URL('./ios-safari-lifecycle.integration.mjs',import.meta.url),'utf8');
  assert.match(driver,/phase='create real Safari WebDriver session on the pinned iPhone simulator';\s*const started=await startNativeSafariSession\(\{\s*start:\(\)=>webdriver\('POST','\/session'/);
  assert.match(driver,/execFileSync\('xcrun',\['simctl','launch','--terminate-running-process',udid,'com\.apple\.mobilesafari'\]/);
+ assert.match(driver,/phase='verify the same native initial Safari document is responsive';\s*await verifyNativeInitialPageReady/);
  assert.match(driver,/phase='navigate the real iPhone Safari session to the synthetic portal';\s*await go\(portal\)/);
+ assert.match(driver,/initialPortal\.requests\.some\(q=>q\.nativeIphone&&q\.finished!==undefined&&q\.status===200\)/);
  assert.match(driver,/phase='verify the real iPhone Safari user agent';\s*assert.match\(await page\('return navigator.userAgent;'\)/);
  assert.match(driver,/signal:AbortSignal.timeout\(45000\)/);
  assert.match(driver,/First failing phase: '\+phase\+'; '\+detail/);

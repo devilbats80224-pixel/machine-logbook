@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import {execFileSync} from 'node:child_process';
 import {startNativeSafariSession} from './native-safari-session-recovery.mjs';
 import {extractMachinePortalCard} from './machine-portal-card.mjs';
+import {verifyNativeInitialPageReady} from './native-initial-page-ready.mjs';
 import {createServer} from 'node:https';
 import {readFile} from 'node:fs/promises';
 import {basename,join} from 'node:path';
@@ -32,6 +33,8 @@ const secrets=new Set();
 const safariSessions=[];
 const sanitize=s=>{let v=String(s);for(const secret of secrets)v=v.replaceAll(secret,'[fixture redacted]');return v;};
 let server,portalServer,session,origin,phase='prepare isolated HTTPS origin';
+const initialPortal={ready:false,active:false,requests:[],start:null};
+const portalDiagnostic=()=>({stage:'initial native portal navigation',ready:initialPortal.ready,requests:initialPortal.requests.length,finished:initialPortal.requests.filter(q=>q.finished).length,nativeIphone:initialPortal.requests.filter(q=>q.nativeIphone).length,elapsedMs:initialPortal.start===null?null:Math.round(performance.now()-initialPortal.start),responses:initialPortal.requests.map(q=>({requestMs:q.requestAt,finishMs:q.finished??null,status:q.status??null}))});
 const listen=async(server,host)=>{
  await new Promise((resolve,reject)=>{server.once('error',reject);server.listen(0,host,resolve);});
  return server.address().port;
@@ -132,10 +135,11 @@ try{
  origin='https://'+hostAddress+':'+await listen(server,hostAddress);
  handler=createLogbookApi({store:{...store,list(){fullListCalls++;throw Error('Unexpected legacy full-list access');}},
   origin,pagedViewers:true,pagedEditors:true});
- // Only the exact public anchor is reused, rewritten to our synthetic host.
+ // Only the exact current machine card is mirrored, with its anchor rewritten to the synthetic origin.
  // No other public portal HTML, analytics, files, or secrets are loaded in Safari.
  portalServer=createServer(tls,(req,res)=>{
   if(req.method!=='GET'||!['/LYWU/','/input-probe','/input-probe?activated=1'].includes(req.url)){res.writeHead(404).end();return;}
+  if(initialPortal.active&&req.url==='/LYWU/'){const q={requestAt:Math.round(performance.now()-initialPortal.start),nativeIphone:/iPhone.*Mobile.*Safari/iu.test(req.headers['user-agent']??'')};initialPortal.requests.push(q);res.once('finish',()=>{q.finished=Math.round(performance.now()-initialPortal.start);q.status=res.statusCode;});}
   res.writeHead(200,{
    'Content-Type':'text/html; charset=utf-8','Referrer-Policy':'no-referrer',
    'Content-Security-Policy':"default-src 'none'; base-uri 'none'; object-src 'none'",
@@ -168,8 +172,13 @@ try{
  session=started.sessionId;
  assert.ok(session,'SafariDriver did not return a session ID');
  assert.equal(started.capabilities?.platformName?.toLowerCase(),'ios','Expected iOS WebDriver session, not desktop host');
+ phase='verify the same native initial Safari document is responsive';
+ await verifyNativeInitialPageReady(()=>page("return {readyState:document.readyState,nativeIphone:/iPhone.*Mobile.*Safari/i.test(navigator.userAgent)};"));
+ initialPortal.ready=true;initialPortal.active=true;initialPortal.start=performance.now();
  phase='navigate the real iPhone Safari session to the synthetic portal';
  await go(portal);
+ initialPortal.active=false;assert.ok(initialPortal.requests.some(q=>q.nativeIphone&&q.finished!==undefined&&q.status===200),'Expected actual native iPhone GET and completed loopback portal response');
+ console.log(JSON.stringify(portalDiagnostic()));
  phase='verify the real iPhone Safari user agent';
  assert.match(await page('return navigator.userAgent;'),/iPhone.*Mobile.*Safari/iu);
  phase='native input control on a minimal disclosure independent of the app';
@@ -269,6 +278,7 @@ try{
 }catch(error){
  const detail=sanitize(error?.message??error).replace(/#invite=[^\s&"']+/gu,'#invite=[redacted]');
  console.error('First failing phase: '+phase+'; '+detail);
+ if(phase==='verify the same native initial Safari document is responsive'||phase==='navigate the real iPhone Safari session to the synthetic portal')console.error(JSON.stringify(portalDiagnostic()));
  process.exitCode=1;
 }finally{
  if(session)await webdriver('DELETE','').catch(()=>{});
