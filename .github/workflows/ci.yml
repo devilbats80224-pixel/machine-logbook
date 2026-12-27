@@ -57,7 +57,7 @@ jobs:
         with:
           node-version: '24'
       - run: npm ci --ignore-scripts
-      - run: node --test test/sop-release-scope.test.mjs test/release-runtime-manifest.test.mjs test/verify-sop-runtime-equivalence.test.mjs test/illustrated-sop.test.mjs
+      - run: node --test test/static-sop-policy.test.mjs test/sop-release-scope.test.mjs test/release-runtime-manifest.test.mjs test/verify-sop-runtime-equivalence.test.mjs test/illustrated-sop.test.mjs
       - run: npm run build:shared
       - name: Verify unchanged live runtime and anonymous API denial
         env:

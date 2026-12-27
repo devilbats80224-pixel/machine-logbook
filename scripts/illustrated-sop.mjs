@@ -1,3 +1,4 @@
+import {assertStaticSop} from './static-sop-policy.mjs';
 import {readFileSync,readdirSync,lstatSync,mkdirSync,writeFileSync} from 'node:fs';
 import {join,dirname,resolve} from 'node:path';
 import {createHash} from 'node:crypto';
@@ -8,7 +9,7 @@ const sources={html:'048a84a432c08620d8b2c44f0412d3ce3ee1ee9d73cdaf02d73ed9e86e1
 const actualSources={desktop:{entry:'cdc1233b0d2105adea38f592bfafa9cf94fd0e38b201c9df2b017d3c66530527',query:'b86a0c8f8dee281c26d426a9fabc08cae9230781bd2a9479e06a96d97e837c60'},mobile:{entry:'72e547ad553c37e2342eb619cef2e1d901d7b5308a24ae12de5d5d819aa5f9b6',query:'bc12cb0ecbb8fa734338266a9547a1c54bf8911a404a72b75cb2a4e0cc2b38d5'}};
 export function verifyGuideContents(files,r){
  if(!(files instanceof Map)||files.size!==guideFiles.length||guideFiles.some(name=>!Buffer.isBuffer(files.get(name))))throw Error('Illustrated SOP requires exact assets');
- const html=files.get('index.html').toString('utf8');if(!html.includes('data-guide-state="observed-live-shared-first-use"')||!html.includes('style.css'))throw Error('SOP actual shared first-use guide required');
+ const html=files.get('index.html').toString('utf8');assertStaticSop(html,files.get('style.css').toString('utf8'),'https://machine-logbook-beta.vercel.app/');if(!html.includes('data-guide-state="observed-live-shared-first-use"')||!html.includes('style.css'))throw Error('SOP actual shared first-use guide required');
  if(r?.schema!=='logbook-live-shared-blank-guide-v1'||r.observedUrl!=='https://machine-logbook-beta.vercel.app/'||JSON.stringify(r.source)!==JSON.stringify(sources)||!(/^[a-f0-9]{64}$/.test(r.previousGuideReceiptSHA??''))||r.sourceCaptureMethod!=='Chrome native screenshot, current authorized shared session, subsequent unchanged page readback'||JSON.stringify(r.phoneViewport)!=='[393,852]'||r.physicalPhone!==false||r.observedRecordCount!==0||r.productionWrites!==false||r.enteredRecordData!==false||r.credentialOrInvitationExposed!==false||JSON.stringify(r.conditionalNotCaptured)!==JSON.stringify(['edit','handoff','delete','restore','invite-create','invite-copy','invite-revoke'])||r.captures?.length!==names.length)throw Error('SOP actual blank shared capture receipt mismatch');
  const rows=new Map(r.captures.map(q=>[q.name,q]));if(rows.size!==names.length||names.some(n=>!rows.has(n)))throw Error('SOP actual image receipt mismatch');
  for(const name of names){const q=rows.get(name),mobile=name.endsWith('-mobile.png'),query=name.startsWith('04-search'),save=name.startsWith('03-save'),b=files.get('images/'+name),[w,h]=q.dimensions??[],[sw,sh]=q.sourceDimensions??[],[x1,y1,x2,y2]=q.sourceCrop??[],factor=mobile?3:2;
