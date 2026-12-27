@@ -248,7 +248,7 @@
       "sourceSHA": "cdc1233b0d2105adea38f592bfafa9cf94fd0e38b201c9df2b017d3c66530527",
       "sourceCrop": [
         420,
-        2080,
+        1890,
         2490,
         2864
       ],
@@ -258,16 +258,16 @@
       ],
       "dimensions": [
         1035,
-        392
+        487
       ],
-      "sha256": "a334d2c085cb2d90af718235e135ad4ff0d4b4ad2e7fd705dc057d682cf94305",
+      "sha256": "6f061bc56a18ccbc0127de0c4c6b76b8191b32abb859e0be2627cf80569af45d",
       "geometry": [
         {
           "frame": [
             50,
-            295,
+            390,
             166,
-            355
+            450
           ],
           "n": null,
           "badge": null
@@ -275,7 +275,7 @@
       ],
       "actualSharedBlank": true,
       "productionWrites": false,
-      "bytes": 42317
+      "bytes": 48240
     },
     {
       "name": "03-save-mobile.png",
