@@ -7,7 +7,8 @@ import {join} from 'node:path';
 const out=process.env.SOP_CAPTURE_DIR;if(!out)throw Error('Specify isolated hosted screenshot directory');await mkdir(out,{recursive:true});assert.deepEqual(await readdir(out),[]);
 const H=b=>createHash('sha256').update(b).digest('hex'),captures=[],source={html:H(await readFile('dist/shared/index.html')),app:H(await readFile('dist/shared/app.mjs')),css:H(await readFile('dist/shared/style.css'))};
 const tls={key:await readFile(process.env.SOP_FIXTURE_TLS_KEY),cert:await readFile(process.env.SOP_FIXTURE_TLS_CERT)};
-for(const mobile of [false,true]){
+const only=process.env.SOP_CAPTURE_ONLY||null;if(only!==null)assert.equal(only,"05-edit-mobile");
+for(const mobile of only?[true]:[false,true]){
  const mode=mobile?'mobile':'desktop',f=await runFixture({normalPackage:true,tls});let browser,context,visitor,phase="browser-boot";
  try{
   browser=await (mobile?webkit:chromium).launch();const opts={...mobile?devices['iPhone 13']:{viewport:{width:1280,height:840}},serviceWorkers:'block',ignoreHTTPSErrors:true};
@@ -17,6 +18,9 @@ for(const mobile of [false,true]){
   phase="owner-session";
   await p.goto(f.origin+'/#invite='+f.roles.owner.token);await expect(p.getByRole('heading',{name:'查紀錄'})).toBeVisible();assert.equal(p.url(),f.origin+'/');
   async function shot(file,target,label){
+   if(only&&file+'-'+mode!==only)return;
+   await expect(p.locator('#feedback')).toHaveText('',{timeout:6000});
+   await target.evaluate(el=>el.scrollIntoView({block:'center',inline:'nearest'}));
    await target.scrollIntoViewIfNeeded();let b=await target.boundingBox(),v=p.viewportSize();assert.ok(b&&v);
    if(b.y<65||b.y+b.height>v.height-5){await target.evaluate(el=>el.scrollIntoView({block:'center',inline:'nearest'}));b=await target.boundingBox();}
    assert.ok(b&&b.x>=0&&b.y>=0&&b.x+b.width<=v.width+2&&b.y+b.height<=v.height+2,'visible actual operation '+file);
@@ -61,5 +65,5 @@ for(const mobile of [false,true]){
   assert.equal(outward,0);assert.equal(f.fullListCalls,0);assert.deepEqual(errors,[]);
  } catch(error){throw Error("Synthetic actual guide "+mode+" first held stage "+phase+" ("+error.name+")");} finally{await context?.close();await visitor?.close();await browser?.close();await f.close();}
 }
-await writeFile(join(out,'capture.json'),JSON.stringify({schema:'logbook-synthetic-edit-and-invitation-guide-v1',source,commit:process.env.GITHUB_SHA,physicalPhone:false,syntheticOnly:true,credentialRedacted:true,actualEditArchiveRestore:true,actualInviteRevoked:true,actualHttps:true,normalPagedPackage:true,outwardRequests:0,errors:0,captures},null,2)+'\n',{flag:'wx'});
+await writeFile(join(out,'capture.json'),JSON.stringify({schema:'logbook-synthetic-edit-and-invitation-guide-v1',source,commit:process.env.GITHUB_SHA,only,physicalPhone:false,syntheticOnly:true,credentialRedacted:true,actualEditArchiveRestore:true,actualInviteRevoked:true,actualHttps:true,normalPagedPackage:true,outwardRequests:0,errors:0,captures},null,2)+'\n',{flag:'wx'});
 console.log(JSON.stringify({captures:captures.length,syntheticOnly:true,credentialRedacted:true,actualEditArchiveRestore:true,actualInviteRevoked:true}));
