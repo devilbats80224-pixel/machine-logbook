@@ -1,0 +1,31 @@
+name: Actual current blank logbook guide viewport
+on:
+  push:
+    branches: [docs/logbook-live-blank-final-visual]
+permissions:
+  contents: read
+jobs:
+  guide:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 24
+      - run: npm ci && npx playwright install --with-deps chromium webkit
+      - run: sudo apt-get install -y -qq fonts-noto-cjk
+      - run: node --test test/illustrated-sop.test.mjs test/paged-viewer-package.test.mjs && node build-shared.mjs
+      - name: Actual packaged guide desktop and phone interaction
+        env:
+          SOP_CAPTURE_DIR: ${{ runner.temp }}/guide-visual
+          SOP_CAPTURE_VISUAL: '1'
+        run: node browser/guide-viewport-audit.mjs
+      - uses: actions/upload-artifact@v4
+        with:
+          name: actual-blank-guide-visual
+          path: ${{ runner.temp }}/guide-visual
+          if-no-files-found: error
+          retention-days: 2
+      - if: failure()
+        run: echo 'Actual blank guide viewport failed. First size/control test above; no deployment acceptance.' >> "$GITHUB_STEP_SUMMARY"
