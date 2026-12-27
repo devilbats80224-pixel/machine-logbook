@@ -19,7 +19,7 @@ export function verifyGuideContents(files,receipt){
  if(mobileRows.size!==5)throw Error('Duplicate mobile screenshot receipt');
  for(const name of guideFiles.filter(x=>x.endsWith('.png'))){const b=files.get(name),k=name.slice(7),r=receipt.images[k],isMobile=name.endsWith('-mobile.png'),isExtra=extraRows.has(k),q=isExtra?extraRows.get(k):isMobile?mobileRows.get(k):null;
   if(!r||b.length!==r.bytes||H(b)!==r.sha256||b.subarray(0,8).toString('hex')!=='89504e470d0a1a0a'||b.readUInt32BE(16)!==(isMobile?390:isExtra?1280:1100)||b.readUInt32BE(20)!==(isMobile?664:isExtra?840:820)||r.dimensions?.[0]!==b.readUInt32BE(16)||r.dimensions?.[1]!==b.readUInt32BE(20)||((isMobile||isExtra)&&(!q||q.sha256!==r.sha256||q.bytes!==r.bytes||JSON.stringify(q.dimensions)!==JSON.stringify(r.dimensions)))||html.split('src="'+name+'"').length!==(k==='02-action.png'?3:2))throw Error('SOP screenshot mismatch: '+name);}
- if(html.includes('iPhone 操作')||!html.includes('手機操作：')||!html.includes('class="focus '))throw Error('SOP readable desktop and mobile labels required');
+ if(html.includes('iPhone 操作')||!html.includes('手機操作：')||(html.match(/class="operation-context/g)||[]).length!==29||(html.match(/data-mark=/g)||[]).length!==5||/<a[^>]+href="images\//u.test(html))throw Error('SOP readable desktop and mobile labels required');
 
  return true;
 }
