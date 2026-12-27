@@ -26,7 +26,9 @@ for(const mobile of [false,true]){
   await p.getByRole('link',{name:'記一筆',exact:true}).click();await p.getByLabel('機型',{exact:true}).fill('DEMO-FAMILY');await p.locator('#entry').getByLabel('Tool ID',{exact:true}).fill('DEMO-EDIT');await p.getByLabel('Action 1',{exact:true}).fill('合成測試：待編輯紀錄');await p.getByRole('button',{name:'儲存紀錄'}).click();await expect(p.getByText('合成測試：待編輯紀錄',{exact:true})).toBeVisible();
   phase="record-edit";
   const row=p.locator('.event').filter({hasText:'DEMO-EDIT'});const edit=row.getByRole('button',{name:'編輯',exact:true});await shot('05-edit',edit,'⑤ 編輯紀錄');await edit.click();await expect(p.getByRole('heading',{name:'編輯紀錄'})).toBeVisible();
-  await p.getByLabel('Action 1',{exact:true}).fill('合成測試：已修改紀錄');await p.evaluate(()=>document.activeElement?.blur());const save=p.getByRole('button',{name:'儲存紀錄'});await shot('05-save-edit',save,'⑤ 儲存更正');await save.click();await expect(p.getByText('合成測試：已修改紀錄',{exact:true})).toBeVisible();
+  await p.getByLabel('Action 1',{exact:true}).fill('合成測試：已修改紀錄');await p.evaluate(()=>document.activeElement?.blur());phase='record-save-edit';const save=p.getByRole('button',{name:'儲存更正',exact:true});await shot('05-save-edit',save,'⑤ 儲存更正');await save.click();await expect(p.getByText('合成測試：已修改紀錄',{exact:true})).toBeVisible();
+  phase="record-handoff";
+  const handoff=row.getByText('補驗證／交接',{exact:true});await shot('05-handoff',handoff,'⑤ 補驗證／交接');await handoff.click();await row.getByLabel('結果').selectOption('已復機');await row.getByLabel('補充內容').fill('合成演示：已核對結果');await p.evaluate(()=>document.activeElement?.blur());const add=row.getByRole('button',{name:'加到紀錄'});await shot('05-handoff-save',add,'⑤ 加到紀錄');await add.click();await expect(row.getByText('合成演示：已核對結果',{exact:false})).toBeVisible();
   phase="record-archive";
   const del=row.getByRole('button',{name:'刪除',exact:true});await shot('06-delete',del,'⑥ 刪除（可還原）');p.once('dialog',d=>d.accept());await del.click();await expect(row).toHaveCount(0);
   phase="record-restore";
@@ -39,7 +41,7 @@ for(const mobile of [false,true]){
   // solely during the genuine screenshot; actual synthetic link still tested.
   phase="invite-mask";
   const field=p.getByLabel('只顯示這次，請複製後傳給對方'),link=await field.inputValue();assert.ok(link.startsWith(f.origin+'/#invite='));await field.evaluate(el=>el.type='password');await assert.equal(await field.getAttribute('type'),'password');
-  await shot('07-copy',p.getByRole('button',{name:'複製',exact:true}),'⑦ 複製（連結已遮蔽）');await field.evaluate(el=>el.type='text');
+  const copy=p.getByRole('button',{name:'複製',exact:true});await shot('07-copy',copy,'⑦ 複製（連結已遮蔽）');await field.evaluate(el=>el.type='text');await copy.click();await expect(p.locator('#feedback')).toContainText(/已複製邀請連結|請手動複製選取的連結/);
   phase="viewer-redeem";
   await reader.goto(link);await expect(reader.getByRole('heading',{name:'查紀錄'})).toBeVisible();assert.equal(reader.url(),f.origin+'/');await expect(reader.getByRole('button',{name:'編輯',exact:true})).toHaveCount(0);
   // Reload removes the one-time invitation value from the owner screen.
