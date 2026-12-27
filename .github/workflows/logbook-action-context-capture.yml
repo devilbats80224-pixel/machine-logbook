@@ -1,0 +1,29 @@
+name: Actual unobscured machine action and part context capture
+on:
+  push:
+    branches: [docs/logbook-action-context-capture]
+permissions:
+  contents: read
+jobs:
+  capture:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - run: npm ci && npm run build && npx playwright install --with-deps chromium webkit
+      - run: sudo apt-get install -y -qq fonts-noto-cjk
+      - name: Actual desktop and phone form with outside-number leader marks
+        env:
+          SOP_CAPTURE_DIR: ${{ runner.temp }}/action-context
+        run: node browser/guide-action-context-capture.mjs
+      - uses: actions/upload-artifact@v4
+        with:
+          name: action-context
+          path: ${{ runner.temp }}/action-context
+          if-no-files-found: error
+          retention-days: 2
+      - if: failure()
+        run: echo 'Expected exact synthetic app, header never covers action/part controls, three exact real screenshots with outside leader marks, actual saved synthetic record, zero egress. First failed assertion is real boundary.' >> "$GITHUB_STEP_SUMMARY"
