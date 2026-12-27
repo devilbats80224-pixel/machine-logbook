@@ -1,0 +1,25 @@
+name: Actual ARM iPhone Safari platform qualification
+on:
+  push:
+    branches: [docs/logbook-arm-native-qualification]
+permissions:
+  contents: read
+jobs:
+  native-arm-qualification:
+    runs-on: macos-26
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - run: npm ci
+      - name: Actual ARM PG17 checksum and native iPhone Safari loopback qualification
+        shell: bash
+        run: |
+          set -o pipefail
+          bash scripts/ci-ios-safari.sh 2>&1 | tee arm-qualification.log
+      - if: failure()
+        run: |
+          echo 'Expected same pinned Xcode26.6/iOS26.5/iPhone17, native arm64 PG17.12 and actual Safari session/readiness/HTTPS readback. This is platform qualification only; never release acceptance.' >> "$GITHUB_STEP_SUMMARY"
+          if [ -f arm-qualification.log ]; then tail -n 15 arm-qualification.log >> "$GITHUB_STEP_SUMMARY"; fi
