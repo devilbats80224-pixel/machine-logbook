@@ -1,0 +1,51 @@
+name: Actual synthetic logbook edit and invitation guide
+on:
+  push:
+    branches: [docs/logbook-extra-guide-capture]
+permissions:
+  contents: read
+jobs:
+  capture:
+    name: Real synthetic shared logbook editing and invitation management on both devices
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    env:
+      LOGBOOK_TEST_DATABASE_URL: postgres://logbook_ci:synthetic-ci-only@127.0.0.1:5432/logbook_ci
+    services:
+      postgres:
+        image: postgres:17.12-alpine
+        env:
+          POSTGRES_USER: logbook_ci
+          POSTGRES_PASSWORD: synthetic-ci-only
+          POSTGRES_DB: logbook_ci
+        ports: [5432:5432]
+        options: >-
+          --health-cmd "pg_isready -U logbook_ci -d logbook_ci"
+          --health-interval 5s
+          --health-timeout 4s
+          --health-retries 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - name: Exact shared package and dual browsers
+        run: |
+          npm ci
+          npm run build:shared
+          npx playwright install --with-deps chromium webkit
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq fonts-noto-cjk
+      - name: Real synthetic edits archive restoration and scoped invitation revocation
+        env:
+          SOP_CAPTURE_DIR: ${{ runner.temp }}/logbook-extra-guide
+        run: node browser/guide-extra-capture.mjs
+      - uses: actions/upload-artifact@v4
+        with:
+          name: logbook-extra-guide
+          path: ${{ runner.temp }}/logbook-extra-guide
+          if-no-files-found: error
+          retention-days: 2
+      - name: First actual failed boundary
+        if: failure()
+        run: echo 'Expected synthetic owner record edit/archive/restore and newly created disposable viewer invite/revoke, credential redacted, zero outside requests; see first failed assertion.' >> "$GITHUB_STEP_SUMMARY"
