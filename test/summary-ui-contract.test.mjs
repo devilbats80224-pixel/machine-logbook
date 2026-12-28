@@ -171,3 +171,27 @@ test('bound edit readback never retries or navigates an ambiguous write or a det
  assert.deepEqual(calls.map(x=>x[0]),['bind','save','refresh','open']);
  assert.deepEqual(calls.at(-1),['open',id,'read']);
 });
+
+test('actual shared facet cancellation and opaque generation reject late same-prefix and foreign archive replies',async()=>{
+ const {createLogbookContract}=await import('../web/summary-contract.mjs');
+ const replies=[],requests=[];
+ let firstResolve;
+ const first=new Promise(resolve=>firstResolve=resolve);
+ const ui=createLogbookContract({capabilities,role:'viewer',render(){},showFacets:v=>replies.push(v),async request(path,opts){
+  requests.push([path,opts]);
+  if(requests.length===1)return first;
+  return {items:['CURRENT'],nextCursor:'next'};
+ }});
+ const old={},fresh={};
+ const pending=ui.readFacet({scope:'filter',facet:'model',prefix:'A',archive:false,generation:old});
+ ui.cancelFacet({scope:'filter',facet:'model'});
+ assert.equal(requests[0][1].signal.aborted,true);
+ assert.equal(await ui.readFacet({scope:'filter',facet:'model',prefix:'A',archive:false,generation:fresh}),true);
+ firstResolve({items:['LATE'],nextCursor:null});
+ assert.equal(await pending,false);
+ assert.deepEqual(replies.map(r=>r.items),[['CURRENT']]);assert.equal(replies[0].generation,fresh);
+ assert.equal(await ui.readFacet({scope:'filter',facet:'model',prefix:'A',archive:false,more:true,generation:old}),false);
+ assert.equal(await ui.readFacet({scope:'filter',facet:'model',prefix:'A',archive:true,more:true,generation:fresh}),false);
+ assert.equal(requests.length,2);
+ assert.equal('generation' in requests[1][1].body,false,'generation never crosses API boundary');
+});

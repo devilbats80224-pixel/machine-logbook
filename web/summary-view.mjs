@@ -23,11 +23,11 @@ export function mountSummaryView({root,controls,api,capabilities,facets,role,ope
     const month=node('section'),mb=button(m.period+' · 已載入 '+m.count,()=>ui.toggleGroup(g.model,m.period));
     mb.setAttribute('aria-expanded',String(m.open));month.append(mb);
     for(const r of m.rows){
-     const row=node('article'),meta=node('p',r.machine+' · Chamber '+r.chamber);
-     const action=(text,kind)=>{const b=button(text,()=>ui.openRecord(r.id,kind));b.disabled=v.phase!=='ready';return b;};
+     const row=node('article'),meta=node('p',r.machine+' · Chamber '+r.chamber);row.className='paged-record-row';
+     const action=(text,kind)=>{const b=button(text,()=>ui.openRecord(r.id,kind));b.className='quiet';b.disabled=v.phase!=='ready';return b;};
      row.append(meta,action('查看完整紀錄','read'));
      if(!r.archived&&['owner','editor'].includes(role))
-      row.append(action('編輯','edit'),action('補驗證／交接','handoff'));
+      row.append(action('編輯','edit'),action('刪除紀錄…','read'),action('補驗證／交接','handoff'));
      month.append(row);
     }
     model.append(month);

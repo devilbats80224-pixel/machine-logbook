@@ -10,3 +10,7 @@ header{position:sticky;top:0;z-index:3}.header-tools{display:flex;align-items:ce
 .event-fields{grid-column:1/-1;min-width:0;margin:.25rem 0 .65rem}.event-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:.55rem}.event-grid label,.dates label{min-width:0}.event-grid input,.dates input{min-inline-size:0;max-inline-size:100%;height:44px;padding-inline:.45rem;-webkit-appearance:none;appearance:none;text-align:left}.event-grid input::-webkit-date-and-time-value,.dates input::-webkit-date-and-time-value{text-align:left}
 .log-model,.log-month{border:1px solid var(--line);border-radius:10px;margin:.5rem 0;padding:.15rem .6rem;background:#fff}.log-model>summary,.log-month>summary{min-height:34px;overflow-wrap:anywhere}.log-month{background:#f1f6f2}.log-month .event{background:#fff}
 @media(max-width:380px){.header-tools .badge{display:none}}
+
+.paged-record-row{display:flex;align-items:center;flex-wrap:wrap;gap:8px;padding:10px 0;border-bottom:1px solid #dce3e7}
+.paged-record-row p{flex:1 1 100%;margin:0;font-weight:650;overflow-wrap:anywhere}
+.paged-record-detail{margin:12px 0}.paged-record-detail button{margin:4px}
