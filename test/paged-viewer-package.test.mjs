@@ -20,7 +20,7 @@ test('normal shared package mounts the bounded viewer and preserves filters with
  assert.match(html,/logbook-mode" content="shared"/);assert.match(html,/id="mode">尚未登入/);assert.doesNotMatch(html,/DEMO-OR-042/);
   assert.deepEqual((await readdir(stage)).sort(),['app.mjs','bound-editor.mjs','bounded-record-lifecycle.mjs','core.mjs','icon-180.png','icon-192.png','icon-512.png','index.html','manifest.webmanifest','paged-viewer.mjs','sop','style.css','summary-contract.mjs','summary-ui.mjs','summary-view.mjs']);
   assert.deepEqual((await readdir(join(stage,'sop'))).sort(),['images','index.html','style.css']);
-  for(const name of ["index.html", "style.css", "images/01-new-desktop.png", "images/01-new-mobile.png", "images/02-action-desktop.png", "images/02-action-mobile.png", "images/03-save-desktop.png", "images/03-save-mobile.png", "images/04-search-desktop.png", "images/04-search-mobile.png"]){
+  for(const name of ["index.html", "style.css", ...["01-new","02-action","03-save","04-search","04-facets","05-row-actions","05-save-edit","06-delete","06-restore","07-viewer-role"].flatMap(x=>["desktop","mobile"].map(m=>"images/"+x+"-"+m+".png"))]){
    assert.deepEqual(await readFile(join(stage,'sop',name)),await readFile(new URL('../illustrated-sop/'+name,import.meta.url)));
   }
   assert.doesNotMatch(await readFile(join(stage,'index.html'),'utf8'),/logbook-viewer-presentation/u);

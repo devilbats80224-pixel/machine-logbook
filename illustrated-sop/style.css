@@ -28,3 +28,31 @@ figure.desktop .focus{position:relative;overflow:hidden;aspect-ratio:var(--ratio
 
 .context-zoom,.context-zoom-label{display:none}.operation-pair .desktop{min-width:0}
 @media(max-width:900px){.context-zoom{display:inline-block;margin:7px 4px 8px 10px;vertical-align:middle}.context-zoom-label{display:inline;font-size:13px;color:#334155;cursor:pointer}.context-zoom:focus-visible{outline:2px solid #0f766e;outline-offset:2px}.context-zoom:checked~.operation-context{overflow-x:auto;overscroll-behavior-x:contain}.context-zoom:checked~.operation-context img{width:auto;min-width:100%;max-width:none}}
+
+/* Current synthetic isolated PG17 screenshots. Mark coordinates derive from pinned actual DOM rectangles. */
+.guide-image{position:relative;width:100%}.guide-current-mark{position:absolute;border:3px solid #cf1427;border-radius:4px;pointer-events:none;z-index:1;box-sizing:border-box}
+@media(max-width:900px){.context-zoom:checked~.operation-context .guide-image{width:1280px;min-width:100%}.context-zoom:checked~.operation-context .guide-image img{width:100%;min-width:0}}
+.mark-04-facets-desktop-0{left:23.43261719%;top:47.56882440%;width:5.91796875%;height:4.76190476%}
+.mark-04-facets-desktop-1{left:33.67919922%;top:57.60230655%;width:15.91430664%;height:5.23809524%}
+.mark-04-facets-desktop-2{left:16.95312500%;top:77.97619048%;width:5.46875000%;height:2.74367560%}
+.mark-04-facets-mobile-0{left:31.84294872%;top:47.66180391%;width:19.69551282%;height:4.73933649%}
+.mark-04-facets-mobile-1{left:51.33012821%;top:57.64588270%;width:38.36538462%;height:6.03154621%}
+.mark-04-facets-mobile-2{left:10.30448718%;top:92.35226600%;width:18.44951923%;height:2.72696979%}
+.mark-05-row-actions-desktop-0{left:26.01562500%;top:82.84598214%;width:3.43750000%;height:4.76190476%}
+.mark-05-row-actions-desktop-1{left:30.07812500%;top:82.84598214%;width:7.18750000%;height:4.76190476%}
+.mark-05-row-actions-mobile-0{left:40.04807692%;top:78.54709716%;width:11.28205128%;height:4.73933649%}
+.mark-05-row-actions-mobile-1{left:53.38141026%;top:78.54709716%;width:23.58974359%;height:4.73933649%}
+.mark-05-save-edit-desktop-0{left:16.95312500%;top:47.25632440%;width:7.52929688%;height:5.56919643%}
+.mark-05-save-edit-mobile-0{left:10.30448718%;top:47.17491114%;width:24.71153846%;height:5.54280213%}
+.mark-06-delete-desktop-0{left:19.37500000%;top:54.01413690%;width:3.75000000%;height:3.76116071%}
+.mark-06-delete-mobile-0{left:15.58493590%;top:47.90802725%;width:12.30769231%;height:4.09878555%}
+.mark-06-restore-desktop-0{left:19.37500000%;top:48.06175595%;width:3.75000000%;height:3.76116071%}
+.mark-06-restore-desktop-1{left:16.95312500%;top:27.61904762%;width:5.46875000%;height:2.74367560%}
+.mark-06-restore-mobile-0{left:15.58493590%;top:47.90802725%;width:12.30769231%;height:4.09878555%}
+.mark-06-restore-mobile-1{left:10.30448718%;top:25.40913803%;width:18.44951923%;height:2.72696979%}
+.mark-07-viewer-role-desktop-0{left:16.95312500%;top:48.57142857%;width:4.37500000%;height:2.74367560%}
+.mark-07-viewer-role-mobile-0{left:10.30448718%;top:48.63188685%;width:14.75961538%;height:2.72696979%}
+/* Narrow-screen desktop screenshots are reduced very far; a 3px border
+   would force a short recorded control to grow beyond its measured box.
+   Preserve the exact control bounds, and use the full red border on zoom. */
+@media(max-width:900px){figure.desktop .guide-current-mark{border-width:1px}.context-zoom:checked~.operation-context .guide-current-mark{border-width:3px}}

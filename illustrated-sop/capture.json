@@ -421,5 +421,336 @@
       "observedRecordCount": 0,
       "bytes": 77790
     }
-  ]
+  ],
+  "currentOperations": {
+    "schema": "logbook-actual-current-guide-roles-facets-edit-v1",
+    "sourceCommit": "930e446796e62d98ad9299b905f5bd098f953e00",
+    "sourceDigest": "1068bc8a2ed00782291f26779ce4a93d1ead1bb338512b7b6238fe18911d1522",
+    "producerCommit": "a8018c8a096d4cfe600c7435f787f58298fbc597",
+    "syntheticOnly": true,
+    "physicalPhone": false,
+    "productionWrites": false,
+    "credentialRedacted": true,
+    "checks": [
+      {
+        "mode": "desktop",
+        "actualRole": true,
+        "actualRealFacets": true,
+        "actualEditArchiveRestore": true,
+        "actualViewerNoWrite": true,
+        "externalRequests": 0
+      },
+      {
+        "mode": "mobile",
+        "actualRole": true,
+        "actualRealFacets": true,
+        "actualEditArchiveRestore": true,
+        "actualViewerNoWrite": true,
+        "externalRequests": 0
+      }
+    ],
+    "captures": [
+      {
+        "name": "04-facets-desktop.png",
+        "mode": "desktop",
+        "role": "editor",
+        "sha256": "30d96c1fe76b888923fdc61bc95e2a463ef19aced377cebc21c0952f5f09094d",
+        "bytes": 74710,
+        "dimensions": [
+          1280,
+          840
+        ],
+        "controls": [
+          {
+            "x": 299.9375,
+            "y": 399.578125,
+            "width": 75.75,
+            "height": 40,
+            "role": "real-model"
+          },
+          {
+            "x": 431.09375,
+            "y": 483.859375,
+            "width": 203.703125,
+            "height": 44,
+            "role": "real-chamber"
+          },
+          {
+            "x": 217,
+            "y": 655,
+            "width": 70,
+            "height": 23.046875,
+            "role": "editor-role"
+          }
+        ]
+      },
+      {
+        "name": "05-row-actions-desktop.png",
+        "mode": "desktop",
+        "role": "editor",
+        "sha256": "360f322bcb7844a5fbfd724e5adc57fcbf44b325ce2eabd4f7762801972c9c74",
+        "bytes": 76406,
+        "dimensions": [
+          1280,
+          840
+        ],
+        "controls": [
+          {
+            "x": 333,
+            "y": 695.90625,
+            "width": 44,
+            "height": 40,
+            "role": "edit"
+          },
+          {
+            "x": 385,
+            "y": 695.90625,
+            "width": 92,
+            "height": 40,
+            "role": "delete-open"
+          }
+        ]
+      },
+      {
+        "name": "05-save-edit-desktop.png",
+        "mode": "desktop",
+        "role": "editor",
+        "sha256": "ce75e57ec09256927ff9c28892c128d2285adc650084560fdbc90a7867de8a92",
+        "bytes": 76957,
+        "dimensions": [
+          1280,
+          840
+        ],
+        "controls": [
+          {
+            "x": 217,
+            "y": 396.953125,
+            "width": 96.375,
+            "height": 46.78125,
+            "role": "save-edit"
+          }
+        ]
+      },
+      {
+        "name": "06-delete-desktop.png",
+        "mode": "desktop",
+        "role": "editor",
+        "sha256": "c5861001488f9304352e12eace5f0ac363fc40308641231b38f0b656711ecd3e",
+        "bytes": 70227,
+        "dimensions": [
+          1280,
+          840
+        ],
+        "controls": [
+          {
+            "x": 248,
+            "y": 453.71875,
+            "width": 48,
+            "height": 31.59375,
+            "role": "archive-confirm"
+          }
+        ]
+      },
+      {
+        "name": "06-restore-desktop.png",
+        "mode": "desktop",
+        "role": "owner",
+        "sha256": "83b3856fcb653770f372b5b773f23fc2a3990160f9a0ecea6d3c312ae8c32536",
+        "bytes": 62355,
+        "dimensions": [
+          1280,
+          840
+        ],
+        "controls": [
+          {
+            "x": 248,
+            "y": 403.71875,
+            "width": 48,
+            "height": 31.59375,
+            "role": "restore"
+          },
+          {
+            "x": 217,
+            "y": 232,
+            "width": 70,
+            "height": 23.046875,
+            "role": "owner-role"
+          }
+        ]
+      },
+      {
+        "name": "07-viewer-role-desktop.png",
+        "mode": "desktop",
+        "role": "viewer",
+        "sha256": "72c32f9914f8f7788d28ea778e255d66f829421c8089575bce12c02c4c2ca17e",
+        "bytes": 69698,
+        "dimensions": [
+          1280,
+          840
+        ],
+        "controls": [
+          {
+            "x": 217,
+            "y": 408,
+            "width": 56,
+            "height": 23.046875,
+            "role": "viewer-role"
+          }
+        ]
+      },
+      {
+        "name": "04-facets-mobile.png",
+        "mode": "mobile",
+        "role": "editor",
+        "sha256": "e5418946a55d4a2cdcf0860b0260623bb6a9973e2ca12376acd07989dfa11f0c",
+        "bytes": 71948,
+        "dimensions": [
+          390,
+          844
+        ],
+        "controls": [
+          {
+            "x": 124.1875,
+            "y": 402.265625,
+            "width": 76.8125,
+            "height": 40,
+            "role": "real-model"
+          },
+          {
+            "x": 200.1875,
+            "y": 486.53125,
+            "width": 149.625,
+            "height": 50.90625,
+            "role": "real-chamber"
+          },
+          {
+            "x": 40.1875,
+            "y": 779.453125,
+            "width": 71.953125,
+            "height": 23.015625,
+            "role": "editor-role"
+          }
+        ]
+      },
+      {
+        "name": "05-row-actions-mobile.png",
+        "mode": "mobile",
+        "role": "editor",
+        "sha256": "fa6fadba320c73f1fe14c7f8ce4ec629b1a2b353525f3d04d5eb233950fee322",
+        "bytes": 69622,
+        "dimensions": [
+          390,
+          844
+        ],
+        "controls": [
+          {
+            "x": 156.1875,
+            "y": 662.9375,
+            "width": 44,
+            "height": 40,
+            "role": "edit"
+          },
+          {
+            "x": 208.1875,
+            "y": 662.9375,
+            "width": 92,
+            "height": 40,
+            "role": "delete-open"
+          }
+        ]
+      },
+      {
+        "name": "05-save-edit-mobile.png",
+        "mode": "mobile",
+        "role": "editor",
+        "sha256": "a843bd491fd7376a047cef34e700cff5603c78c257034c39be62ce81c10d727a",
+        "bytes": 80599,
+        "dimensions": [
+          390,
+          844
+        ],
+        "controls": [
+          {
+            "x": 40.1875,
+            "y": 398.15625,
+            "width": 96.375,
+            "height": 46.78125,
+            "role": "save-edit"
+          }
+        ]
+      },
+      {
+        "name": "06-delete-mobile.png",
+        "mode": "mobile",
+        "role": "editor",
+        "sha256": "7153d6a84e43c58080ccc6ebb85de287e8ad2462b77bdf63981afff08539ad0b",
+        "bytes": 66089,
+        "dimensions": [
+          390,
+          844
+        ],
+        "controls": [
+          {
+            "x": 60.78125,
+            "y": 404.34375,
+            "width": 48,
+            "height": 34.59375,
+            "role": "archive-confirm"
+          }
+        ]
+      },
+      {
+        "name": "06-restore-mobile.png",
+        "mode": "mobile",
+        "role": "owner",
+        "sha256": "8702ca2f56b63dcc1f243de09bf74299d0335d3882ac984f32cfd4e75d999530",
+        "bytes": 62369,
+        "dimensions": [
+          390,
+          844
+        ],
+        "controls": [
+          {
+            "x": 60.78125,
+            "y": 404.34375,
+            "width": 48,
+            "height": 34.59375,
+            "role": "restore"
+          },
+          {
+            "x": 40.1875,
+            "y": 214.453125,
+            "width": 71.953125,
+            "height": 23.015625,
+            "role": "owner-role"
+          }
+        ]
+      },
+      {
+        "name": "07-viewer-role-mobile.png",
+        "mode": "mobile",
+        "role": "viewer",
+        "sha256": "d8ac81eca2776e65955cf1bce77446ddad3f433b292a86c548309ad8413391b9",
+        "bytes": 63585,
+        "dimensions": [
+          390,
+          844
+        ],
+        "controls": [
+          {
+            "x": 40.1875,
+            "y": 410.453125,
+            "width": 57.5625,
+            "height": 23.015625,
+            "role": "viewer-role"
+          }
+        ]
+      }
+    ]
+  },
+  "currentArtifact": {
+    "runId": 52369146739,
+    "artifactId": 18080662220,
+    "sha256": "7f30877bfb4bcd483b79eefd0c261db114f438600d76d0235813827cc6d9b557"
+  }
 }
