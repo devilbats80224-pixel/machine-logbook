@@ -1,0 +1,50 @@
+name: Exact current machine-logbook guide capture
+on:
+  push:
+    branches: [qa/machine-logbook-guide-capture-20261229]
+permissions:
+  contents: read
+jobs:
+  capture:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    env:
+      LOGBOOK_TEST_DATABASE_URL: postgres://logbook_ci:logbook_ci@127.0.0.1:5432/logbook_ci
+    services:
+      postgres:
+        image: postgres:17.12
+        env:
+          POSTGRES_USER: logbook_ci
+          POSTGRES_PASSWORD: logbook_ci
+          POSTGRES_DB: logbook_ci
+        ports: [5432:5432]
+        options: >-
+          --health-cmd "pg_isready -U logbook_ci -d logbook_ci"
+          --health-interval 5s --health-timeout 4s --health-retries 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - name: Build exact current shared runtime with pinned dependencies
+        run: npm ci && npm run build:shared
+      - name: Verify disposable PG17.12
+        run: node --input-type=module -e "import pg from 'pg'; const p=new pg.Pool({connectionString:process.env.LOGBOOK_TEST_DATABASE_URL});try{const x=await p.query('SHOW server_version_num');if(x.rows[0].server_version_num!=='170012')throw Error('Expected PostgreSQL 17.12');}finally{await p.end();}"
+      - name: Install locked Chromium and WebKit
+        run: npx playwright install --with-deps chromium webkit
+      - name: Capture only current model/Chamber role edit/delete/restore in disposable PG17
+        shell: bash
+        run: |
+          set -euo pipefail
+          audit_tmp="$(mktemp -d)"
+          trap 'rm -rf -- "$audit_tmp"' EXIT
+          umask 077
+          openssl req -x509 -newkey rsa:2048 -nodes -days 1 -sha256 -subj '/CN=localhost' -addext 'subjectAltName=IP:127.0.0.1,DNS:localhost' -keyout "$audit_tmp/fixture.key" -out "$audit_tmp/fixture.pem" 2>/dev/null
+          SOP_CAPTURE_DIR="$RUNNER_TEMP/current-guide" SOP_FIXTURE_TLS_KEY="$audit_tmp/fixture.key" SOP_FIXTURE_TLS_CERT="$audit_tmp/fixture.pem" node browser/current-guide-capture.mjs
+      - name: Retain actual current screenshot and geometry evidence only
+        uses: actions/upload-artifact@v4
+        with:
+          name: machine-logbook-current-guide
+          path: ${{ runner.temp }}/current-guide
+          if-no-files-found: error
+          retention-days: 7
