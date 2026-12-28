@@ -52,3 +52,7 @@ figure.desktop .focus{position:relative;overflow:hidden;aspect-ratio:var(--ratio
 .mark-06-restore-mobile-1{left:10.30448718%;top:25.40913803%;width:18.44951923%;height:2.72696979%}
 .mark-07-viewer-role-desktop-0{left:16.95312500%;top:48.57142857%;width:4.37500000%;height:2.74367560%}
 .mark-07-viewer-role-mobile-0{left:10.30448718%;top:48.63188685%;width:14.75961538%;height:2.72696979%}
+/* Narrow-screen desktop screenshots are reduced very far; a 3px border
+   would force a short recorded control to grow beyond its measured box.
+   Preserve the exact control bounds, and use the full red border on zoom. */
+@media(max-width:900px){figure.desktop .guide-current-mark{border-width:1px}.context-zoom:checked~.operation-context .guide-current-mark{border-width:3px}}
