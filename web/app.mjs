@@ -23,7 +23,7 @@ const filters={};
 const entryForm=get('entry');
 for(const [key,label] of [['model','機型'],['machine','Tool ID']]){
   const w=input(key,label,60), field=w.querySelector('input');
-  field.placeholder=key==='model'?'例：示範 5500':'例：DEMO-A02';
+  field.placeholder=shared?(key==='model'?'輸入機型':'輸入 Tool ID'):(key==='model'?'例：示範 5500':'例：DEMO-A02');
   field.setAttribute('list',key+'-suggestions');
   const ds=el('datalist');ds.id=key+'-suggestions';w.append(ds);get('entry-fields').append(w);
 }
@@ -33,7 +33,7 @@ get('filters').append(toolFilter);
 filters.machine=toolField;
 toolField.addEventListener('input',render);
 for(const [key,[label,items]] of Object.entries(facets)){
-  const field=selection(key,label,items,true); filters[key]=field.select;
+  const field=selection(key,label,shared&&key==='chamber'?[]:items,true); filters[key]=field.select;
   field.select.addEventListener('change',render); get('filters').append(field.wrapper);
   if(key!=='status'){
     const entry=selection(key,label,items);
@@ -75,7 +75,7 @@ function addRow(group,value='',focus=false){
  const target=get(group);
  if(target.children.length>=30){toast('每組最多 30 格');return;}
  const row=el('div'), w=input(group,'',group==='actions'?600:80,false), field=w.querySelector('input');
- row.className='field-row';const caption=el('span');caption.className='field-caption';w.prepend(caption);field.value=group==='parts'&&typeof value==='object'?value.number:value;field.placeholder=group==='actions'?'例：更換密封件':'例：DEMO-OR-042';
+ row.className='field-row';const caption=el('span');caption.className='field-caption';w.prepend(caption);field.value=group==='parts'&&typeof value==='object'?value.number:value;field.placeholder=group==='actions'?'例：更換密封件':shared?'輸入料號':'例：DEMO-OR-042';
  const remove=el('button','移除');remove.type='button';remove.className='quiet';
  let material;
  if(group==='parts'){
@@ -154,7 +154,7 @@ async function reload(){
      pagedViewer=mountPagedViewer({get,req,readFilters:()=>{
        const fields=Object.fromEntries(Object.entries(filters).map(([key,node])=>[key,node.value.trim()]));
        return {...fields,model,q:get('keywords').value,...dateFilter(),archive:showArchived};
-     },modelChoices:models,setModel:value=>{model=value;render();},role:identity.role,
+     },setModel:value=>{model=value;render();},role:identity.role,
      onEdit:(header,submit,draft)=>{
       if(!header){if(pagedEdit){pagedEdit=null;finishEditing();get('new').hidden=true;}return;}
       pagedEdit=submit;finishEditing({...header,...draft});
@@ -228,10 +228,10 @@ function fold(key, title, className, defaultOpen){
  return node;
 }
 function refreshChambers(){
- const names=[...new Set([...chambers,...rows.map(r=>r.chamber)])];
+ const names=[...new Set(rows.map(r=>r.chamber))],filterNames=[...new Set(rows.filter(r=>r.archived===showArchived).map(r=>r.chamber))];
  for(const [select,all] of [[filters.chamber,true],[chamberEntry,false]]){
-    const current=select.value;
-    select.replaceChildren(...(all?[new Option('全部','')]:[]),...names.map(v=>new Option(v,v)),...(all?[]:[new Option('＋ 新增 Chamber',newChamberOption)]));
+    const current=select.value,choices=all&&shared?filterNames:[...new Set([...chambers,...names])];
+    select.replaceChildren(...(all?[new Option('全部','')]:[]),...choices.map(v=>new Option(v,v)),...(all?[]:[new Option('＋ 新增 Chamber',newChamberOption)]));
     if([...select.options].some(o=>o.value===current))select.value=current;
  }
  showChamberName();
@@ -248,7 +248,7 @@ function render(){
  refreshChambers();
  const f={q:get('keywords').value,model,archived:showArchived,...dateFilter(),...Object.fromEntries(Object.entries(filters).map(([k,n])=>[k,n.value.trim()]))};
  f.machine=rows.find(r=>r.machine.toLowerCase()===f.machine.toLowerCase())?.machine??f.machine;
- const modelNames=[...new Set([...models,...rows.map(r=>r.model)])];
+ const modelNames=[...new Set([...(shared?[]:models),...(shared?rows.filter(r=>r.archived===showArchived):rows).map(r=>r.model)])];
  for(const [key,values] of [['model',modelNames],['machine',[...new Set(rows.map(r=>r.machine))].sort()]]){
    get(key+'-suggestions').replaceChildren(...values.map(v=>{const option=el('option');option.value=v;return option;}));
  }
@@ -356,7 +356,7 @@ get('keywords').addEventListener('input',render);
 for(const id of ['date-mode','date-single','date-from','date-to'])get(id).addEventListener('change',render);
 get('pending').onclick=()=>{filters.status.value=filters.status.value==='待驗證'?'':'待驗證';render();};
 get('archived').onclick=()=>{showArchived=!showArchived;render();};
-get('clear').onclick=()=>{Object.values(filters).forEach(field=>field.value='');get('keywords').value='';get('date-mode').value='single';for(const id of ['date-single','date-from','date-to'])get(id).value='';model='';showArchived=false;groupState.clear();render();};
+get('clear').onclick=()=>{Object.values(filters).forEach(field=>field.value='');get('keywords').value='';get('date-mode').value='single';for(const id of ['date-single','date-from','date-to'])get(id).value='';model='';showArchived=false;groupState.clear();void pagedViewer?.clearFacetFilters();render();};
 const recordPath=(row,kind)=>'/api/records/'+encodeURIComponent(row.id)+'/'+kind;
 function reviseLocal(r,kind,data){
  applyChange(r,change(kind,{...data,expectedRevision:r.revisions.length},r,new Date().toISOString(),'本機示範'));sync();render();

@@ -37,7 +37,7 @@ export function createLogbookContract({
  let detail=null, detailKind=null, activeHistory=new Map(), locked=false, token=0, busy=false, pendingWrite=null;
  const writing=role==='owner'||role==='editor';
  function purge(){
-  locked=true;token++;detail=null;detailKind=null;activeHistory.clear();facetState.clear();
+  locked=true;token++;detail=null;detailKind=null;activeHistory.clear();for(const state of facetState.values())state.operation?.abort();facetState.clear();
   showRecord(null);showHistory({phase:'locked',items:[]});showFacets({phase:'locked',items:[]});
  }
  const detailPath=(id,archived)=>'records/'+id+'?'+baseScope(archived);
@@ -66,19 +66,25 @@ export function createLogbookContract({
   if(locked)return;
   clearDetail();return summaryUi.restart();
  };
- async function readFacet({scope,facet,archive=false,prefix='',more=false}={}){
+ function cancelFacet({scope,facet}={}){
+  const key=scope+':'+facet,state=facetState.get(key);if(!state)return;
+  facetState.delete(key);state.operation?.abort();
+ }
+ async function readFacet({scope,facet,archive=false,prefix='',more=false,generation}={}){
   if(locked||!['entry','filter'].includes(scope)||!['model','machine','chamber'].includes(facet)
      ||scope==='entry'&&facet!=='chamber')return false;
   // A new prefix replaces the same control series; late replies are discarded.
   const key=scope+':'+facet;
   const criteria=scope==='entry'?{scope,facet}:{scope,facet,archive:archive===true,prefix};
   const existing=facetState.get(key);
-  const state=more?existing:{criteria,items:[],next:null,phase:'idle'};
-  if(!state||more&&(state.phase!=='ready'||state.next===null||JSON.stringify(state.criteria)!==JSON.stringify(criteria)))return false;
+  const state=more?existing:{criteria,items:[],next:null,phase:'idle',generation};
+  if(!state||more&&(state.phase!=='ready'||state.next===null||state.generation!==generation||JSON.stringify(state.criteria)!==JSON.stringify(criteria)))return false;
   const next=more?state.next:null;
+  if(!more)existing?.operation?.abort();
+  const operation=new AbortController();state.operation=operation;
   facetState.set(key,state);state.phase='loading';
   try{
-   const page=await call('record-facets','POST',next===null?criteria:{...criteria,cursor:next});
+   const page=await call('record-facets','POST',next===null?criteria:{...criteria,cursor:next},operation.signal);
    if(locked||facetState.get(key)!==state)return false;
    if(!validPage(page,next,v=>typeof v==='string'&&Boolean(v))||
       new Set(page.items).size!==page.items.length||page.items.some(v=>state.items.includes(v)))throw Error('invalid bounded facet page');
@@ -88,7 +94,7 @@ export function createLogbookContract({
    if(denied(e)){summaryUi.lockForAuthorization();return false;}
    state.phase=stale(e)?'stale':'retry';
   }
-  showFacets({scope,facet,criteria:{...criteria},items:[...state.items],phase:state.phase,more:state.phase==='ready'&&state.next!==null});
+  showFacets({scope,facet,criteria:{...criteria},items:[...state.items],phase:state.phase,more:state.phase==='ready'&&state.next!==null,...(generation===undefined?{}:{generation})});
   return state.phase==='ready';
  }
  async function readHistory(lane){
@@ -175,7 +181,7 @@ export function createLogbookContract({
   drafts.delete(pendingWrite.key);pendingWrite=null;return true;
  }
  return {enabled:true,setFilters,restart,toggleGroup:summaryUi.toggleGroup,openRecord:summaryUi.openRecord,
-  loadMore:summaryUi.loadMore,readFacet,readHistory,setDraft,getDraft,saveDraft,readBeforeRetry,approveRetry,discardAfterReview};
+  loadMore:summaryUi.loadMore,readFacet,cancelFacet,readHistory,setDraft,getDraft,saveDraft,readBeforeRetry,approveRetry,discardAfterReview};
 }
 
 
