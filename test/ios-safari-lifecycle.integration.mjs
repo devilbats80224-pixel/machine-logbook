@@ -211,8 +211,8 @@ try{
   await go(portal);
   const expectedHref=await page("return document.querySelector('a.btn')?.href;");
   assert.equal(expectedHref,origin+'/','Expected the mirrored public portal link to target the exact unadorned root');
-  assert.equal(await page("return document.querySelector('article.card h3')?.textContent.trim()"),'機台日誌');
-  assert.equal(await page("return document.querySelector('article.card a.btn')?.textContent.trim()"),'開啟APP頁面');
+  assert.equal(await page("return document.querySelector('.card h3')?.textContent.trim()"),'機台日誌');
+  assert.equal(await page("return document.querySelector('.card a.btn')?.textContent.trim()"),portalCard.label);
   await click('a.btn');
   await until(async()=>await page('return location.origin===arguments[0]&&location.pathname==="/";',origin),'entry at isolated logbook root');
  };
