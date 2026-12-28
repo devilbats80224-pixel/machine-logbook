@@ -5,18 +5,19 @@ import {mkdtemp,cp,readFile,rm,readdir,mkdir} from 'node:fs/promises';
 import {execFileSync} from 'node:child_process';
 import {tmpdir} from 'node:os';
 import {pathToFileURL} from 'node:url';
+import {sharedLaunchHead} from '../scripts/shared-launch-icons.mjs';
 import {join} from 'node:path';
 test('normal shared package mounts the bounded viewer and preserves filters without fixture assets',async()=>{
  const dir=await mkdtemp(join(tmpdir(),'logbook-viewer-package-'));
  try{
   for(const part of ['web','prototype','build-shared.mjs','illustrated-sop'])await cp(new URL('../'+part,import.meta.url),join(dir,part),{recursive:true});
-  await mkdir(join(dir,'scripts'));for(const file of ['illustrated-sop.mjs','static-sop-policy.mjs','release-runtime-manifest.mjs'])await cp(new URL('../scripts/'+file,import.meta.url),join(dir,'scripts',file));
+  await mkdir(join(dir,'scripts'));for(const file of ['illustrated-sop.mjs','static-sop-policy.mjs','release-runtime-manifest.mjs','shared-launch-icons.mjs'])await cp(new URL('../scripts/'+file,import.meta.url),join(dir,'scripts',file));
   const build=args=>execFileSync(process.execPath,['build-shared.mjs',...args],{cwd:dir});
   build([]);
   const stage=join(dir,'dist/shared');
  const guideSource=JSON.parse(await readFile(new URL('../illustrated-sop/capture.json',import.meta.url),'utf8')).source;
- for(const [k,n] of Object.entries({html:'index.html',app:'app.mjs',css:'style.css'}))assert.equal(createHash('sha256').update(await readFile(join(stage,n))).digest('hex'),guideSource[k],'actual captured shared source '+k);
-  assert.deepEqual((await readdir(stage)).sort(),['app.mjs','bound-editor.mjs','bounded-record-lifecycle.mjs','core.mjs','index.html','paged-viewer.mjs','sop','style.css','summary-contract.mjs','summary-ui.mjs','summary-view.mjs']);
+ for(const [k,n] of Object.entries({html:'index.html',app:'app.mjs',css:'style.css'}))assert.equal(createHash('sha256').update(k==='html'?(await readFile(join(stage,n),'utf8')).replace(sharedLaunchHead,''):await readFile(join(stage,n))).digest('hex'),guideSource[k],'actual captured shared source '+k);
+  assert.deepEqual((await readdir(stage)).sort(),['app.mjs','bound-editor.mjs','bounded-record-lifecycle.mjs','core.mjs','icon-180.png','icon-192.png','icon-512.png','index.html','manifest.webmanifest','paged-viewer.mjs','sop','style.css','summary-contract.mjs','summary-ui.mjs','summary-view.mjs']);
   assert.deepEqual((await readdir(join(stage,'sop'))).sort(),['images','index.html','style.css']);
   for(const name of ["index.html", "style.css", "images/01-new-desktop.png", "images/01-new-mobile.png", "images/02-action-desktop.png", "images/02-action-mobile.png", "images/03-save-desktop.png", "images/03-save-mobile.png", "images/04-search-desktop.png", "images/04-search-mobile.png"]){
    assert.deepEqual(await readFile(join(stage,'sop',name)),await readFile(new URL('../illustrated-sop/'+name,import.meta.url)));
