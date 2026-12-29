@@ -34,6 +34,7 @@ filters.machine=toolField;
 toolField.addEventListener('input',render);
 for(const [key,[label,items]] of Object.entries(facets)){
   const field=selection(key,label,shared&&key==='chamber'?[]:items,true); filters[key]=field.select;
+  field.select.setAttribute('aria-label',label);
   field.select.addEventListener('change',render); get('filters').append(field.wrapper);
   if(key!=='status'){
     const entry=selection(key,label,items);
