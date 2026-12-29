@@ -61,7 +61,7 @@ export async function pagedRecordFacets(query,sessionHash,namespace,input){
   selectable AS (
    SELECT (${values[q.facet]}) COLLATE "C" AS value
     FROM permitted CROSS JOIN logbook_records
-    WHERE $4::boolean IS NULL OR COALESCE((doc->>'archived')::boolean,false)=$4::boolean
+    WHERE doc->>'purged' IS DISTINCT FROM 'true' AND ($4::boolean IS NULL OR COALESCE((doc->>'archived')::boolean,false)=$4::boolean)
    UNION ALL
    SELECT fixed COLLATE "C" AS value FROM permitted CROSS JOIN unnest($6::text[]) AS fixed
   ), page AS MATERIALIZED (

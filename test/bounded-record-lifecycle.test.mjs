@@ -50,3 +50,14 @@ test('manual readback probes only same ID scope after 404 and never causes a wri
   assert.equal(count,1);
  }
 });
+test('permanent removal is archived owner-only, double-confirmed and revision-bound',async()=>{
+ const requests=[];
+ const opts={record:{...record,archived:true},role:'owner',action:'purge',request:async (...args)=>requests.push(args),isCurrent:()=>true};
+ assert.equal(bindRecordLifecycle({...opts,role:'editor'}),null);
+ assert.equal(bindRecordLifecycle({...opts,record}),null);
+ const purge=bindRecordLifecycle(opts);
+ assert.equal(await purge({confirmed:true}),'blocked');
+ assert.equal(await purge({confirmed:true,permanentConfirmed:true}),'saved');
+ assert.deepEqual(requests,[['/api/shared/records/'+id+'/purge',{method:'POST',body:{expectedRevision:4,confirmPermanent:true}}]]);
+ assert.equal(await purge({confirmed:true,permanentConfirmed:true}),'blocked');
+});

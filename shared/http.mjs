@@ -4,7 +4,7 @@ const cookieName='__Host-logbook';
 const idRx='[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}';
 const detailRx=new RegExp('^records/('+idRx+')$');
 const historyRx=new RegExp('^records/('+idRx+')/history$');
-const recRx=new RegExp('^records/('+idRx+')/(updates|edit|archive|restore)$');
+const recRx=new RegExp('^records/('+idRx+')/(updates|edit|archive|restore|purge)$');
 const inviteRx=new RegExp('^invites/('+idRx+')/revoke$');
 const response=(res,code,doc)=>{
  res.writeHead(code,{'Content-Type':'application/json; charset=utf-8','Cache-Control':'private, no-store','Pragma':'no-cache','X-Content-Type-Options':'nosniff','Referrer-Policy':'no-referrer','X-Robots-Tag':'noindex, nofollow'});
@@ -93,7 +93,7 @@ export function buildHandler({store,origin,recordReadPilot=false,recordEpochPilo
      }
      const rec=route.match(recRx), inv=route.match(inviteRx);
      if(req.method==='POST'&&(route==='records'||rec)){
-       if(!['owner','editor'].includes(actor.role)||rec?.[2]==='restore'&&actor.role!=='owner')throw publicError(403,'這條連結沒有此操作權限');
+       if(!['owner','editor'].includes(actor.role)||['restore','purge'].includes(rec?.[2])&&actor.role!=='owner')throw publicError(403,'這條連結沒有此操作權限');
        const data=await parse(req);
        response(res,201,rec?await store.modify(rec[1],rec[2],data,actor):await store.addRecord(data,actor));return;
      }
