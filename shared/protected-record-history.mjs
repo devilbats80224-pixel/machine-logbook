@@ -50,7 +50,7 @@ export async function protectedRecordHistory(query,sessionHash,scope,input){
  picked AS MATERIALIZED (
    SELECT b.id,b.doc,b.created_at FROM authorized CROSS JOIN stamp CROSS JOIN logbook_records b
    WHERE $2::boolean IS NOT NULL AND stamp.key IS NOT NULL AND b.id=$3::uuid
-   AND COALESCE((b.doc->>'archived')::boolean,false)=$2::boolean${forPage?' AND stamp.key=$5::text':''}
+   AND b.doc->>'purged' IS DISTINCT FROM 'true' AND COALESCE((b.doc->>'archived')::boolean,false)=$2::boolean${forPage?' AND stamp.key=$5::text':''}
  )`;
  const base=[sessionHash,shape?archival:null,id,prefix];
  const auth=`EXISTS(SELECT 1 FROM authorized) AS allowed,(SELECT key FROM stamp) AS stamp`;

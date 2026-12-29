@@ -588,3 +588,40 @@ test('bounded authenticated summaries and history preserve separate consumable n
   assert.equal((await fetchViewer('records/'+row.id+'/edit',{method:'POST',body:{...row,expectedRevision:1,partItems:edited}})).status,403);
  }finally{await f.close();}
 });
+
+test('owner-only permanent removal erases archived contents and excludes every read lane',async()=>{
+ const f=await setupShared({recordReadPilot:true,recordEpochPilot:true,recordHistoryPilot:true,recordFacetPagingPilot:true});
+ const api=(path,token,body)=>fetch(f.origin+'/api/shared/'+path,{method:body===undefined?'GET':'POST',
+  headers:{...(token?{Cookie:token}:{}),...(body===undefined?{}:{Origin:f.origin,'Content-Type':'application/json'})},...(body===undefined?{}:{body:JSON.stringify(body)})});
+ const enter=async invite=>(await api('redeem',null,{token:invite.token})).headers.get('set-cookie').split(';')[0];
+ try{
+  const owner=await enter(f.owner),editor=await enter(f.editor),viewer=await enter(f.viewer);
+  const made=await api('records',owner,{...entry,model:'SYN-PURGE-UNIQUE',machine:'SYN-PURGE-MACHINE',actions:['SYN-PURGE-BODY']});
+  assert.equal(made.status,201);const r=await made.json(),base='records/'+r.id;
+  const purge={expectedRevision:1,confirmPermanent:true};
+  assert.equal((await api(base+'/purge',owner,{...purge,expectedRevision:0})).status,409);
+  assert.equal((await api(base+'/archive',editor,{expectedRevision:0})).status,201);
+  for(const who of [editor,viewer])assert.equal((await api(base+'/purge',who,purge)).status,403);
+  assert.equal((await api(base+'/purge',null,purge)).status,401);
+  assert.equal((await api(base+'/purge',owner,{expectedRevision:1})).status,400);
+  assert.equal((await api(base+'/purge',owner,{...purge,expectedRevision:0})).status,409);
+  assert.equal((await api(base+'?archive=1',owner)).status,200);
+  assert.equal((await api(base+'/purge',owner,purge)).status,201);
+  const {rows}=await f.pool.query('SELECT doc FROM logbook_records WHERE id=$1',[r.id]);
+  assert.deepEqual(Object.keys(rows[0].doc).sort(),['id','purged','purgedAt']);
+  assert.equal(rows[0].doc.purged,true);
+  assert.equal((await api(base+'/restore',owner,{expectedRevision:1})).status,404);
+  assert.equal((await api(base+'/edit',owner,{...entry,expectedRevision:1})).status,404);
+  assert.equal((await api(base+'/purge',owner,purge)).status,404);
+  for(const archive of [false,true]){
+   assert.equal((await api(base+'?archive='+(archive?1:0),owner)).status,404);
+   const summaries=await api('record-summaries',owner,{archive,q:'SYN-PURGE',pageSize:10});
+   assert.equal(summaries.status,200);assert.deepEqual((await summaries.json()).items,[]);
+   const facets=await api('record-facets?archive='+(archive?1:0),owner);
+   assert.equal(facets.status,200);assert.equal((await facets.text()).includes('SYN-PURGE'),false);
+  }
+  assert.deepEqual(await (await api('records',owner)).json(),[]);
+  assert.equal((await api('invites/'+f.editor.id+'/revoke',owner,{})).status,204);
+  assert.equal((await api(base+'/restore',editor,{expectedRevision:1})).status,401);
+ }finally{await f.close();}
+});

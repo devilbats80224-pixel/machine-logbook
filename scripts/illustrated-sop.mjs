@@ -5,7 +5,8 @@ import {createHash} from 'node:crypto';
 const historicalNames=Object.freeze(['01-new','02-action','03-save','04-search'].flatMap(n=>['desktop','mobile'].map(d=>n+'-'+d+'.png')));
 const names=Object.freeze(['daily-01-start','daily-02-action','daily-03-save','daily-04-search','daily-04-facets'].flatMap(n=>['desktop','mobile'].map(d=>n+'-'+d+'.png')));
 const currentNames=Object.freeze(['05-row-actions','05-save-edit','06-delete','06-restore','07-viewer-role'].flatMap(n=>['desktop','mobile'].map(d=>n+'-'+d+'.png')));
-export const guideFiles=Object.freeze(['index.html','style.css',...[...names,...currentNames].map(n=>'images/'+n)]);
+const recycleNames=Object.freeze(["06-purge-desktop.png","06-purge-mobile.png"]);
+export const guideFiles=Object.freeze(['index.html','style.css',...[...names,...currentNames,...recycleNames].map(n=>'images/'+n)]);
 const H=b=>createHash('sha256').update(b).digest('hex');
 const sources={html:'048a84a432c08620d8b2c44f0412d3ce3ee1ee9d73cdaf02d73ed9e86e13a7b1',app:'38342459235467ce18ff3f5ec6c3dd2000373e244c618fb1fa4514fe26fe1e19',css:'48ea74b7d57ae1237ae6fc69a60a4207a5301c7768e82535402a6d84269d7804'};
 export function verifyGuideContents(files,r){
@@ -23,7 +24,8 @@ export function verifyGuideContents(files,r){
  const daily=r.dailyOperations, dailyArtifact=r.dailyArtifact;
  if(H(JSON.stringify(daily??null))!=='428d086d70d53abf2cf8df1e805600795156233c394ded6fdb76118a88bad79d'||JSON.stringify(dailyArtifact)!=='{"runId":52455431346,"artifactId":18117278402,"sha256":"ae572318a17f1189ec02b7e777f1c543e2a9a26dc49dc1837e4bb43528384434"}')throw Error('SOP actual daily operations receipt mismatch');
  const dailyRows=new Map(daily.captures.map(q=>[q.name,q]));if(dailyRows.size!==names.length||names.some(n=>!dailyRows.has(n)))throw Error('SOP actual daily screenshot roster mismatch');
- const activeRows=new Map([...currentNames.map(n=>[n,currentRows.get(n)]),...dailyRows]);
+ const recycle=r.recycleOperations;if(H(JSON.stringify(recycle??null))!=="2cbd36b07c2488975fc1f2bce9b708025c264b35511ccccd55966da28aa18cc6"||JSON.stringify(r.recycleArtifact)!=='{"runId":52485033158,"artifactId":18129088779,"sha256":"a74677e4cab0099438971d5f2d8eae8c83e095926e3fc556d3f63b550b3cc331"}'||!recycle.syntheticOnly||recycle.productionWrites||!recycle.actualPurgeAndReload||!recycle.secondConfirmationCancellationPreserved||JSON.stringify(recycle.captures.map(q=>q.name))!==JSON.stringify(recycleNames))throw Error("SOP actual recycle operations receipt mismatch");
+ const activeRows=new Map([...currentNames.map(n=>[n,currentRows.get(n)]),...dailyRows,...recycle.captures.map(q=>[q.name,q])]);
  const markCount=[...activeRows.values()].reduce((n,q)=>n+q.controls.length,0);
  if((html.match(/class="guide-current-mark /g)||[]).length!==markCount)throw Error('SOP actual current mark count mismatch');
  for(const [name,q] of activeRows){const b=files.get('images/'+name),[w,h]=q.dimensions;
@@ -35,7 +37,7 @@ export function verifyGuideContents(files,r){
    if(css.split(rule).length!==2||html.split('class="guide-current-mark '+mark+'"').length!==2)throw Error('SOP actual current mark geometry mismatch: '+name);
   }
  }
- const journey=html.indexOf('data-guide-section="workflow"'),detail=html.indexOf('data-guide-section="appendix"');if(!(journey>=0&&journey<html.indexOf('id="01-new"')&&html.indexOf('id="05-edit"')<detail&&detail<html.indexOf('id="06-delete"'))||!['01-new','02-action','03-save','04-search','05-edit','06-delete','07-manage'].map(id=>html.indexOf('id="'+id+'"')).every((x,i,a)=>x>=0&&(i===0||x>a[i-1]))||!html.includes('隔離教學資料')||!html.includes('狀態')||html.includes('iPhone 操作')||(html.match(/<figcaption>手機操作：/g)||[]).length!==(names.length+currentNames.length)/2||(html.match(/class="operation-context/g)||[]).length!==names.length+currentNames.length||(html.match(/class="context-zoom" type="checkbox"/g)||[]).length!==(names.length+currentNames.length)/2||(html.match(/data-mark=/g)||[]).length!==0||/<a[^>]+href="images\//u.test(html))throw Error('SOP actual workflow and readable desktop/mobile context required');
+ const journey=html.indexOf('data-guide-section="workflow"'),detail=html.indexOf('data-guide-section="appendix"');if(!(journey>=0&&journey<html.indexOf('id="01-new"')&&html.indexOf('id="05-edit"')<detail&&detail<html.indexOf('id="06-delete"'))||!['01-new','02-action','03-save','04-search','05-edit','06-delete','07-manage'].map(id=>html.indexOf('id="'+id+'"')).every((x,i,a)=>x>=0&&(i===0||x>a[i-1]))||!html.includes('隔離教學資料')||!html.includes('狀態')||html.includes('iPhone 操作')||(html.match(/<figcaption>手機操作：/g)||[]).length!==(names.length+currentNames.length+recycleNames.length)/2||(html.match(/class="operation-context/g)||[]).length!==names.length+currentNames.length+recycleNames.length||(html.match(/class="context-zoom" type="checkbox"/g)||[]).length!==(names.length+currentNames.length+recycleNames.length)/2||(html.match(/data-mark=/g)||[]).length!==0||/<a[^>]+href="images\//u.test(html))throw Error('SOP actual workflow and readable desktop/mobile context required');
  return true;
 }
 function exactFiles(root){const result=[];function walk(rel=''){for(const name of readdirSync(join(root,rel))){const p=join(rel,name),st=lstatSync(join(root,p));if(st.isSymbolicLink())throw Error('SOP symlink denied');if(st.isDirectory())walk(p);else if(st.isFile())result.push(p.replaceAll('\\','/'));else throw Error('Unexpected SOP entry');}}walk();return result.sort();}
@@ -51,5 +53,5 @@ export function buildIllustratedGuide(source,dest){
  for(const [name,b] of files){const path=join(absolute,name);ensureDir(dirname(path));const st=lstatSync(path,{throwIfNoEntry:false});if(st&&(st.isSymbolicLink()||!st.isFile()))throw Error('SOP destination asset denied');writeFileSync(path,b);}
  if(JSON.stringify(exactFiles(dest))!==JSON.stringify([...guideFiles].sort()))throw Error('Unexpected packaged SOP assets');
  for(const [name,b] of files)if(!readFileSync(join(dest,name)).equals(b))throw Error('Packaged SOP readback mismatch: '+name);
- return Object.freeze({files:files.size,images:names.length+currentNames.length});
+ return Object.freeze({files:files.size,images:names.length+currentNames.length+recycleNames.length});
 }

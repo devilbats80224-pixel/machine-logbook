@@ -4,7 +4,7 @@ import {runFixture} from '../prototype/phone-harness/server.mjs';
 test.skip(!process.env.LOGBOOK_TEST_DATABASE_URL,'Requires disposable loopback logbook_ci');
 test.use({browserName:'chromium',launchOptions:process.env.CHROME_PATH?{executablePath:process.env.CHROME_PATH}:{}});
 test('normal package editor New, bound edit, handoff, archive and owner restore without full-list requests',async({browser})=>{
- test.setTimeout(25000);
+ test.setTimeout(35000);
  const f=await runFixture({normalPackage:true});
  const contexts=[];
  try{
@@ -72,6 +72,20 @@ test('normal package editor New, bound edit, handoff, archive and owner restore 
  await expect(v.getByRole('button',{name:'刪除紀錄…',exact:true})).toHaveCount(0);
  await expect(v.getByRole('button',{name:'刪除',exact:true})).toHaveCount(0);
  await expect(v.locator('a.quick-add[data-start]')).toBeHidden();
+ await o.locator('#archived').click();await open(o,'刪除紀錄…');
+ o.once('dialog',d=>d.accept());const archivedAgain=await flush(o,'/'+row.id+'/archive',()=>o.getByRole('button',{name:'刪除',exact:true}).click());
+ assert.equal(archivedAgain.status(),201);
+ await o.locator('#archived').click();await open(o,'查看完整紀錄');
+ let purgeRequests=0;o.on('request',r=>{if(r.url().endsWith('/purge'))purgeRequests++;});
+ let attempts=0;const cancelSecond=d=>{attempts++;return attempts===1?d.accept():d.dismiss();};
+ o.on('dialog',cancelSecond);await o.getByRole('button',{name:'永久刪除',exact:true}).click();o.off('dialog',cancelSecond);
+ assert.equal(attempts,2);assert.equal(purgeRequests,0);
+ const accept=d=>d.accept();o.on('dialog',accept);
+ const erased=await flush(o,'/'+row.id+'/purge',()=>o.getByRole('button',{name:'永久刪除',exact:true}).click());o.off('dialog',accept);
+ assert.equal(erased.status(),201);assert.deepEqual(erased.request().postDataJSON(),{expectedRevision:4,confirmPermanent:true});
+ await expect(o.getByText('已永久刪除，無法還原。',{exact:true})).toBeVisible();
+ await expect(o.getByRole('button',{name:'永久刪除',exact:true})).toHaveCount(0);
+ await o.reload();await expect(o.getByText('SYN-NOW',{exact:true})).toHaveCount(0);
  assert.deepEqual(full,[]);assert.deepEqual(ext,[]);assert.equal(f.fullListCalls,0);
 
  }finally{await Promise.all(contexts.map(c=>c.close()));await f.close();}

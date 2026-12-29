@@ -16,8 +16,8 @@ export function mountPagedViewer({get,req,readFilters,setModel,role='viewer',
  const writing=['owner','editor'].includes(role);
  const request=(path,options)=>{
   const {method,body,signal}=options??{};
-  if(writing&&method==='POST'&&/^\/api\/shared\/records\/[a-f0-9-]{36}\/(archive|restore|edit|updates)$/u.test(path)){
-   if(role!=='owner'&&path.endsWith('/restore'))throw Error('只有管理者可還原紀錄');
+  if(writing&&method==='POST'&&/^\/api\/shared\/records\/[a-f0-9-]{36}\/(archive|restore|purge|edit|updates)$/u.test(path)){
+   if(role!=='owner'&&/\/(restore|purge)$/u.test(path))throw Error('只有管理者可還原紀錄');
    return req(path.replace(/^\/api\/shared\//u,'/api/'),body,{signal});
   }
   return viewerRequest(req,path,options);
@@ -47,10 +47,10 @@ export function mountPagedViewer({get,req,readFilters,setModel,role='viewer',
   const before=pending;
   actions.append(button('核對這筆紀錄',async()=>{
    if(pending!==before)return;
-   const checked=before.lifecycle?await readRecordLifecycleState({witness:before.record,request}):await view.readBeforeRetry();
+   const checked=before.lifecycle?await readRecordLifecycleState({witness:before.record,request,allowMissing:before.purge===true}):await view.readBeforeRetry();
    if(!checked||pending!==before){notice.textContent='目前無法核對，仍未重送。';return;}
    const state=checked.archived?'已刪除':'一般紀錄',revision=checked.revision??checked.expectedRevision;
-   notice.textContent='目前是'+state+'，修訂 '+revision+'。這不等於上次操作已完成。';
+   notice.textContent=checked.missing?'目前已找不到這筆紀錄；不會重新送出。':'目前是'+state+'，修訂 '+revision+'。這不等於上次操作已完成。';
    actions.append(button('已核對，捨棄本次草稿',()=>{
     if(pending!==before||!confirmReview())return;
     if(!before.lifecycle&&!view.discardAfterReview({confirmed:true}))return;
@@ -162,6 +162,20 @@ export function mountPagedViewer({get,req,readFilters,setModel,role='viewer',
      if(outcome==='unknown'||outcome==='conflict'){
       pending={lifecycle:true,record};notice.textContent=messages[outcome];appendRecovery();
      }else if(outcome==='locked'){staleSelection();actions.replaceChildren();onEdit(null);notice.textContent='這個連結已沒有編輯權限。';}
+     else if(outcome==='rejected')notice.textContent='本次未儲存。';
+    }finally{busy=false;}
+   }));
+   const purge=bindRecordLifecycle({record,role,request,action:'purge',
+    isCurrent:v=>mayWrite()&&current===value&&v.id===record.id&&v.revision===record.expectedRevision});
+   if(purge)actions.append(button('永久刪除',async()=>{
+    if(!mayWrite()||current!==value||!confirm('永久刪除這筆紀錄及所有交接與修訂內容？')||
+     !confirm('確認永久刪除，這筆紀錄將無法還原？'))return;
+    const write=purge({confirmed:true,permanentConfirmed:true});busy=true;
+    try{
+     const outcome=await write;
+     if(outcome==='saved'){staleSelection();detail.hidden=true;actions.replaceChildren();info.textContent='';trail.replaceChildren();notify('已永久刪除，無法還原。');await change?.();void refreshFacets();return;}
+     if(outcome==='unknown'||outcome==='conflict'){pending={lifecycle:true,record,purge:true};notice.textContent=messages[outcome];appendRecovery();}
+     else if(outcome==='locked'){staleSelection();actions.replaceChildren();onEdit(null);notice.textContent='這個連結已沒有編輯權限。';}
      else if(outcome==='rejected')notice.textContent='本次未儲存。';
     }finally{busy=false;}
    }));

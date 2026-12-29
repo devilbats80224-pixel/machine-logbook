@@ -179,12 +179,19 @@ jobs:
           trap 'rm -rf -- "$audit_tmp"' EXIT
           umask 077
           openssl req -x509 -newkey rsa:2048 -nodes -days 1 -sha256 -subj '/CN=localhost' -addext 'subjectAltName=IP:127.0.0.1,DNS:localhost' -keyout "$audit_tmp/fixture.key" -out "$audit_tmp/fixture.pem" 2>/dev/null
-          (SOP_CAPTURE_DIR="$audit_tmp/app" SOP_FIXTURE_TLS_KEY="$audit_tmp/fixture.key" SOP_FIXTURE_TLS_CERT="$audit_tmp/fixture.pem" node browser/responsive-mobile-audit.mjs && SOP_CAPTURE_DIR="$RUNNER_TEMP/logbook-daily-guide" SOP_FIXTURE_TLS_KEY="$audit_tmp/fixture.key" SOP_FIXTURE_TLS_CERT="$audit_tmp/fixture.pem" node browser/daily-guide-capture.mjs && SOP_CAPTURE_VISUAL=1 SOP_CAPTURE_DIR="$RUNNER_TEMP/logbook-context-guide" node browser/guide-viewport-audit.mjs) 2>&1 | tee pg17-responsive.log
+          (SOP_CAPTURE_DIR="$audit_tmp/app" SOP_FIXTURE_TLS_KEY="$audit_tmp/fixture.key" SOP_FIXTURE_TLS_CERT="$audit_tmp/fixture.pem" node browser/responsive-mobile-audit.mjs && SOP_CAPTURE_DIR="$RUNNER_TEMP/logbook-daily-guide" SOP_FIXTURE_TLS_KEY="$audit_tmp/fixture.key" SOP_FIXTURE_TLS_CERT="$audit_tmp/fixture.pem" node browser/daily-guide-capture.mjs && SOP_CAPTURE_DIR="$RUNNER_TEMP/logbook-recycle-guide" SOP_FIXTURE_TLS_KEY="$audit_tmp/fixture.key" SOP_FIXTURE_TLS_CERT="$audit_tmp/fixture.pem" node browser/recycle-guide-capture.mjs && SOP_CAPTURE_VISUAL=1 SOP_CAPTURE_DIR="$RUNNER_TEMP/logbook-context-guide" node browser/guide-viewport-audit.mjs) 2>&1 | tee pg17-responsive.log
       - name: Retain full-context synthetic guide proof
         uses: actions/upload-artifact@v4
         with:
           name: logbook-context-guide
           path: ${{ runner.temp }}/logbook-context-guide
+          if-no-files-found: error
+          retention-days: 2
+      - name: Retain exact recycle controls and actual permanent removal proof
+        uses: actions/upload-artifact@v4
+        with:
+          name: logbook-recycle-guide
+          path: ${{ runner.temp }}/logbook-recycle-guide
           if-no-files-found: error
           retention-days: 2
       - name: Retain current daily-flow desktop and mobile screenshots

@@ -313,7 +313,22 @@ function eventCard(r){
        else{reviseLocal(r,kind,{});done();}
      }catch(err){toast(err.message);}finally{archive.disabled=readbackNeeded;}
    };
-   if(!isViewer()&&(!shared||!r.archived||identity?.role==='owner'))controls.append(archive);art.append(controls);
+   if(!isViewer()&&(!shared||!r.archived||identity?.role==='owner'))controls.append(archive);
+   if(r.archived&&(shared&&identity?.role==='owner'||!shared&&!online)){
+     const purge=el('button','永久刪除');purge.type='button';purge.className='quiet';purge.dataset.recordWrite='';purge.disabled=readbackNeeded;
+     purge.onclick=async()=>{
+       if(online&&recordMutationBlocked())return;
+       if(!window.confirm('永久刪除這筆紀錄及所有交接與修訂內容？')||!window.confirm('確認永久刪除，這筆紀錄將無法還原？'))return;
+       purge.disabled=true;
+       const done=()=>toast('已永久刪除，無法還原。');
+       try{
+        if(online)await saveSharedRecord(recordPath(r,'purge'),{expectedRevision:r.revisions.length,confirmPermanent:true},done);
+        else {rows=rows.filter(x=>x.id!==r.id);sync();render();done();}
+       }catch(err){toast(err.message);}finally{purge.disabled=readbackNeeded;}
+     };
+     controls.append(purge);
+   }
+   art.append(controls);
    if(r.revisions.length){
      const details=el('details');details.append(el('summary','變更紀錄'));
      const changes=el('ol');changes.className='updates';

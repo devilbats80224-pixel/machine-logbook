@@ -114,7 +114,7 @@ export function createStore(pool,schema='machine_logbook'){
    async protectedHistory(session,input){return protectedRecordHistory(query,validToken(session)?hash(session):null,namespace,input);},
    async pagedFacets(session,input){return pagedRecordFacets(query,validToken(session)?hash(session):null,namespace,input);},
    async list(){
-     return (await query('SELECT doc FROM logbook_records ORDER BY created_at DESC')).rows.map(r=>r.doc);
+     return (await query('SELECT doc FROM logbook_records WHERE doc->>\'purged\' IS DISTINCT FROM \'true\' ORDER BY created_at DESC')).rows.map(r=>r.doc);
    },
    async addRecord(data,actor){
      let doc;
@@ -127,9 +127,19 @@ export function createStore(pool,schema='machine_logbook'){
      try{
        await c.query('BEGIN');
        const {rows}=await c.query(sql('SELECT doc FROM logbook_records WHERE id=$1 FOR UPDATE'),[id]);
-       if(!rows.length)throw publicError(404,'找不到紀錄');
+       if(!rows.length||rows[0].doc.purged===true)throw publicError(404,'找不到紀錄');
        const doc=canonical(rows[0].doc), now=new Date().toISOString();
        let event;
+       if(kind==='purge'){
+         if(actor.role!=='owner')throw publicError(403,'只有管理者可永久刪除紀錄');
+         if(!doc.archived||data.expectedRevision!==doc.revisions.length)throw publicError(409,'紀錄已變更，請重新核對回收區');
+         if(data.confirmPermanent!==true||Object.keys(data).sort().join(',')!=='confirmPermanent,expectedRevision')throw publicError(400,'請再次確認永久刪除');
+         // No new database privilege is needed. Remove all record contents and
+         // history atomically; keep only an opaque ID marker preventing reuse.
+         const marker={id,purged:true,purgedAt:now};
+         await c.query(sql('UPDATE logbook_records SET doc=$2 WHERE id=$1'),[id,JSON.stringify(marker)]);
+         await c.query('COMMIT');return {kind:'purge',id};
+       }
        if(kind==='updates'){
          if(doc.archived)throw publicError(409,'請先還原紀錄');
          try{event=followup(data,now,actor.label);}catch(e){status(e);}

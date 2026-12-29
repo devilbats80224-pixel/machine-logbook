@@ -9,7 +9,7 @@ export const activeReadAuthorization=`authorized AS MATERIALIZED (
  LIMIT 1
 )`;
 const visible=`SELECT b.doc FROM authorized a CROSS JOIN logbook_records b
- WHERE $2::boolean IS NOT NULL AND COALESCE((b.doc->>'archived')::boolean,false)=$2::boolean`;
+ WHERE b.doc->>'purged' IS DISTINCT FROM 'true' AND $2::boolean IS NOT NULL AND COALESCE((b.doc->>'archived')::boolean,false)=$2::boolean`;
 const maxFacet=1000;
 const facets=['models','machines','chambers'];
 const error=(status,message)=>Object.assign(new Error(message),{status});

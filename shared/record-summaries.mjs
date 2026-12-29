@@ -75,7 +75,7 @@ export async function listRecordSummaries(query,input,{sessionHash=null,collecti
  const {criteria,pageSize,signature,after,expectedStamp}=parse(input,versioned);
  // $1 is the session digest in the reusable authorization CTE.
  const vals=versioned?[sessionHash]:[],bind=v=>{vals.push(v);return '$'+vals.length;};
- const filters=[`${archived}=${bind(criteria.archive)}::boolean`];
+ const filters=["doc->>'purged' IS DISTINCT FROM 'true'",`${archived}=${bind(criteria.archive)}::boolean`];
  for(const k of predicates)if(criteria[k])filters.push(`(${facets[k]})=${bind(criteria[k])}::text`);
  if(criteria.dateFrom)filters.push(`${eventKey}>=${bind(criteria.dateFrom+'T00:00:00+08:00')}::timestamptz`);
  if(criteria.dateTo)filters.push(`${eventKey}<(${bind(criteria.dateTo+'T00:00:00+08:00')}::timestamptz+interval '24 hours')`);
