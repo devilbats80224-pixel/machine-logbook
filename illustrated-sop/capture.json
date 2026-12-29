@@ -55,8 +55,8 @@
           ],
           "n": 1,
           "badge": [
-            14.0,
-            166.0,
+            14,
+            166,
             22,
             22
           ]
@@ -70,8 +70,8 @@
           ],
           "n": 2,
           "badge": [
-            44.0,
-            476.0,
+            44,
+            476,
             22,
             22
           ]
@@ -109,8 +109,8 @@
           ],
           "n": 1,
           "badge": [
-            1.0,
-            188.0,
+            1,
+            188,
             18,
             18
           ]
@@ -124,8 +124,8 @@
           ],
           "n": 2,
           "badge": [
-            14.0,
-            506.0,
+            14,
+            506,
             18,
             18
           ]
@@ -217,8 +217,8 @@
           ],
           "n": 1,
           "badge": [
-            31.0,
-            132.0,
+            31,
+            132,
             18,
             18
           ]
@@ -232,8 +232,8 @@
           ],
           "n": 2,
           "badge": [
-            31.0,
-            311.0,
+            31,
+            311,
             18,
             18
           ]
@@ -339,8 +339,8 @@
           ],
           "n": 1,
           "badge": [
-            25.0,
-            91.0,
+            25,
+            91,
             22,
             22
           ]
@@ -354,8 +354,8 @@
           ],
           "n": 2,
           "badge": [
-            25.0,
-            190.0,
+            25,
+            190,
             22,
             22
           ]
@@ -394,8 +394,8 @@
           ],
           "n": 1,
           "badge": [
-            14.0,
-            79.0,
+            14,
+            79,
             18,
             18
           ]
@@ -409,8 +409,8 @@
           ],
           "n": 2,
           "badge": [
-            14.0,
-            169.0,
+            14,
+            169,
             18,
             18
           ]
@@ -752,5 +752,243 @@
     "runId": 52369146739,
     "artifactId": 18080662220,
     "sha256": "7f30877bfb4bcd483b79eefd0c261db114f438600d76d0235813827cc6d9b557"
+  },
+  "dailyOperations": {
+    "schema": "logbook-daily-flow-v1",
+    "source": {
+      "index.html": "ef658a92c85e4e5d98ee77bfe23a93b55f7dbdec120a6ad516a936b725be4827",
+      "app.mjs": "54ffa563a31cbd45ce0e088b554992822edb41b88462953f937f36ddffeaf315",
+      "style.css": "c2e5c6c94dc0f95d856b8af0cc62b872f62edba380f2a1bedd37044484a1a303"
+    },
+    "commit": "f122245162576f63573e2052bf3256d22cc99690",
+    "syntheticOnly": true,
+    "productionWrites": false,
+    "outwardRequests": 0,
+    "physicalPhone": false,
+    "captures": [
+      {
+        "name": "daily-01-start-desktop.png",
+        "sha256": "a4732fabd1c8d192fd86508c985c13d9ecac31ba25d82c02a0009bc6852c3154",
+        "bytes": 66123,
+        "dimensions": [
+          1280,
+          844
+        ],
+        "controls": [
+          {
+            "x": 948.4375,
+            "y": 17,
+            "width": 72,
+            "height": 44
+          }
+        ]
+      },
+      {
+        "name": "daily-04-search-desktop.png",
+        "sha256": "8d93718366e8dedcd1f92f4d3f6a0af8677dc01e8250089f2e23ea69ab32651c",
+        "bytes": 66121,
+        "dimensions": [
+          1280,
+          844
+        ],
+        "controls": [
+          {
+            "x": 217,
+            "y": 252.71875,
+            "width": 846,
+            "height": 44
+          },
+          {
+            "x": 217,
+            "y": 561.5625,
+            "width": 203.703125,
+            "height": 44
+          }
+        ]
+      },
+      {
+        "name": "daily-02-action-desktop.png",
+        "sha256": "b29e71032690b3694d97799449f3ba5447c7c478c8fe89f97ca67f656c8fea5e",
+        "bytes": 64027,
+        "dimensions": [
+          1280,
+          844
+        ],
+        "controls": [
+          {
+            "x": 228.390625,
+            "y": 401.703125,
+            "width": 128.53125,
+            "height": 40
+          },
+          {
+            "x": 228.390625,
+            "y": 578.171875,
+            "width": 97.578125,
+            "height": 40
+          }
+        ]
+      },
+      {
+        "name": "daily-03-save-desktop.png",
+        "sha256": "52902e9f8cd6849e25020c11f3dd796d1ec690e25e524506288f0d6b7f1050a4",
+        "bytes": 71756,
+        "dimensions": [
+          1280,
+          844
+        ],
+        "controls": [
+          {
+            "x": 217,
+            "y": 398.765625,
+            "width": 96.375,
+            "height": 46.78125
+          },
+          {
+            "x": 313.375,
+            "y": 402.15625,
+            "width": 44,
+            "height": 40
+          }
+        ]
+      },
+      {
+        "name": "daily-04-facets-desktop.png",
+        "sha256": "7a9bc88199ee551ed83ffa5c8b2254bdbf5878c72f65482ac0de0456f78443ca",
+        "bytes": 75513,
+        "dimensions": [
+          1280,
+          844
+        ],
+        "controls": [
+          {
+            "x": 217,
+            "y": 393,
+            "width": 846,
+            "height": 50.375
+          },
+          {
+            "x": 431.09375,
+            "y": 474.875,
+            "width": 203.703125,
+            "height": 44
+          }
+        ]
+      },
+      {
+        "name": "daily-01-start-mobile.png",
+        "sha256": "598cd7edb0518cca35f2596132def52284df9c68a20ba4d75824af5db8e095b0",
+        "bytes": 66107,
+        "dimensions": [
+          390,
+          844
+        ],
+        "controls": [
+          {
+            "x": 226.46875,
+            "y": 17,
+            "width": 72,
+            "height": 44
+          }
+        ]
+      },
+      {
+        "name": "daily-04-search-mobile.png",
+        "sha256": "598cd7edb0518cca35f2596132def52284df9c68a20ba4d75824af5db8e095b0",
+        "bytes": 66107,
+        "dimensions": [
+          390,
+          844
+        ],
+        "controls": [
+          {
+            "x": 40.1875,
+            "y": 265.0625,
+            "width": 309.625,
+            "height": 44
+          },
+          {
+            "x": 40.1875,
+            "y": 681.25,
+            "width": 149.609375,
+            "height": 50.90625
+          }
+        ]
+      },
+      {
+        "name": "daily-02-action-mobile.png",
+        "sha256": "f25ae4e7e46caa4e67577e0d0f835f22c87cb68064824df3e4ee972de5cd4f48",
+        "bytes": 67564,
+        "dimensions": [
+          390,
+          844
+        ],
+        "controls": [
+          {
+            "x": 51.578125,
+            "y": 402.46875,
+            "width": 128.53125,
+            "height": 40
+          },
+          {
+            "x": 51.578125,
+            "y": 578.921875,
+            "width": 97.578125,
+            "height": 40
+          }
+        ]
+      },
+      {
+        "name": "daily-03-save-mobile.png",
+        "sha256": "1598f00fc6b6d2a2ac64e9d05676d0b4f036778de560716f2feadb6ccd38d98c",
+        "bytes": 71349,
+        "dimensions": [
+          390,
+          844
+        ],
+        "controls": [
+          {
+            "x": 40.1875,
+            "y": 397.515625,
+            "width": 96.375,
+            "height": 46.78125
+          },
+          {
+            "x": 136.5625,
+            "y": 401.40625,
+            "width": 44,
+            "height": 40
+          }
+        ]
+      },
+      {
+        "name": "daily-04-facets-mobile.png",
+        "sha256": "dfb9908b96241314911b1809f5efea9845a1c126344d90d12248edd978d6a5fc",
+        "bytes": 74077,
+        "dimensions": [
+          390,
+          844
+        ],
+        "controls": [
+          {
+            "x": 40.1875,
+            "y": 396.234375,
+            "width": 309.625,
+            "height": 50.375
+          },
+          {
+            "x": 200.1875,
+            "y": 478.09375,
+            "width": 149.625,
+            "height": 50.90625
+          }
+        ]
+      }
+    ]
+  },
+  "dailyArtifact": {
+    "runId": 52455431346,
+    "artifactId": 18117278402,
+    "sha256": "ae572318a17f1189ec02b7e777f1c543e2a9a26dc49dc1837e4bb43528384434"
   }
 }
