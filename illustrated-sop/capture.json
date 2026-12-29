@@ -990,5 +990,79 @@
     "runId": 52455431346,
     "artifactId": 18117278402,
     "sha256": "ae572318a17f1189ec02b7e777f1c543e2a9a26dc49dc1837e4bb43528384434"
+  },
+  "recycleOperations": {
+    "schema": "logbook-actual-recycle-v1",
+    "source": {
+      "index.html": "ef658a92c85e4e5d98ee77bfe23a93b55f7dbdec120a6ad516a936b725be4827",
+      "app.mjs": "995557ba289388e88d7c6b36249090401b240073d9768ab5c78ccc9191383e4a",
+      "paged-viewer.mjs": "968262caa653065060252eef7332c7fb09637d3f93d14f15484dd2e38e607fa2",
+      "bounded-record-lifecycle.mjs": "c0f6ea201f6b180f7178c8c750200751f2d0fc0adc41f07d2e6f8564845a512e",
+      "style.css": "c2e5c6c94dc0f95d856b8af0cc62b872f62edba380f2a1bedd37044484a1a303"
+    },
+    "commit": "eb174c1cb9753c7485d101a4993f7d7bccaff7ea",
+    "syntheticOnly": true,
+    "productionWrites": false,
+    "actualArchiveRestoreControls": true,
+    "secondConfirmationCancellationPreserved": true,
+    "actualPurgeAndReload": true,
+    "physicalPhone": false,
+    "captures": [
+      {
+        "name": "06-purge-desktop.png",
+        "sha256": "4f76ea6c07cb3d0d98d7f5085cccb22ad316b3a842da1eac40e2385d62a7c7a7",
+        "bytes": 65770,
+        "dimensions": [
+          1280,
+          840
+        ],
+        "controls": [
+          {
+            "x": 248,
+            "y": 403.75,
+            "width": 48,
+            "height": 31.59375,
+            "role": "restore"
+          },
+          {
+            "x": 304,
+            "y": 403.75,
+            "width": 80,
+            "height": 31.59375,
+            "role": "purge"
+          }
+        ]
+      },
+      {
+        "name": "06-purge-mobile.png",
+        "sha256": "1578364d6856aa9d7cc844092e058d5e58692ec6c5505e025daeecb0dae8c4bd",
+        "bytes": 54373,
+        "dimensions": [
+          390,
+          664
+        ],
+        "controls": [
+          {
+            "x": 60.78125,
+            "y": 313.53125,
+            "width": 48,
+            "height": 34.59375,
+            "role": "restore"
+          },
+          {
+            "x": 116.78125,
+            "y": 313.53125,
+            "width": 80,
+            "height": 34.59375,
+            "role": "purge"
+          }
+        ]
+      }
+    ]
+  },
+  "recycleArtifact": {
+    "runId": 52485033158,
+    "artifactId": 18129088779,
+    "sha256": "a74677e4cab0099438971d5f2d8eae8c83e095926e3fc556d3f63b550b3cc331"
   }
 }
