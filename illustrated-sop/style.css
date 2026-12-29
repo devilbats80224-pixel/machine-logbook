@@ -32,12 +32,12 @@ figure.desktop .focus{position:relative;overflow:hidden;aspect-ratio:var(--ratio
 /* Current synthetic isolated PG17 screenshots. Mark coordinates derive from pinned actual DOM rectangles. */
 .guide-image{position:relative;width:100%}.guide-current-mark{position:absolute;border:3px solid #cf1427;border-radius:4px;pointer-events:none;z-index:1;box-sizing:border-box}
 @media(max-width:900px){.context-zoom:checked~.operation-context .guide-image{width:1280px;min-width:100%}.context-zoom:checked~.operation-context .guide-image img{width:100%;min-width:0}}
-.mark-04-facets-desktop-0{left:23.43261719%;top:47.56882440%;width:5.91796875%;height:4.76190476%}
-.mark-04-facets-desktop-1{left:33.67919922%;top:57.60230655%;width:15.91430664%;height:5.23809524%}
-.mark-04-facets-desktop-2{left:16.95312500%;top:77.97619048%;width:5.46875000%;height:2.74367560%}
-.mark-04-facets-mobile-0{left:31.84294872%;top:47.66180391%;width:19.69551282%;height:4.73933649%}
-.mark-04-facets-mobile-1{left:51.33012821%;top:57.64588270%;width:38.36538462%;height:6.03154621%}
-.mark-04-facets-mobile-2{left:10.30448718%;top:92.35226600%;width:18.44951923%;height:2.72696979%}
+
+
+
+
+
+
 .mark-05-row-actions-desktop-0{left:26.01562500%;top:82.84598214%;width:3.43750000%;height:4.76190476%}
 .mark-05-row-actions-desktop-1{left:30.07812500%;top:82.84598214%;width:7.18750000%;height:4.76190476%}
 .mark-05-row-actions-mobile-0{left:40.04807692%;top:78.54709716%;width:11.28205128%;height:4.73933649%}
@@ -56,3 +56,22 @@ figure.desktop .focus{position:relative;overflow:hidden;aspect-ratio:var(--ratio
    would force a short recorded control to grow beyond its measured box.
    Preserve the exact control bounds, and use the full red border on zoom. */
 @media(max-width:900px){figure.desktop .guide-current-mark{border-width:1px}.context-zoom:checked~.operation-context .guide-current-mark{border-width:3px}}
+
+.mark-daily-01-start-desktop-0{left:74.09667969%;top:2.01421801%;width:5.62500000%;height:5.21327014%}
+.mark-daily-01-start-mobile-0{left:58.06891026%;top:2.01421801%;width:18.46153846%;height:5.21327014%}
+.mark-daily-02-action-desktop-0{left:17.84301758%;top:47.59515699%;width:10.04150391%;height:4.73933649%}
+.mark-daily-02-action-desktop-1{left:17.84301758%;top:68.50377666%;width:7.62329102%;height:4.73933649%}
+.mark-daily-02-action-mobile-0{left:13.22516026%;top:47.68587085%;width:32.95673077%;height:4.73933649%}
+.mark-daily-02-action-mobile-1{left:13.22516026%;top:68.59263922%;width:25.02003205%;height:4.73933649%}
+.mark-daily-03-save-desktop-0{left:16.95312500%;top:47.24711197%;width:7.52929688%;height:5.54280213%}
+.mark-daily-03-save-desktop-1{left:24.48242188%;top:47.64884479%;width:3.43750000%;height:4.73933649%}
+.mark-daily-03-save-mobile-0{left:10.30448718%;top:47.09900770%;width:24.71153846%;height:5.54280213%}
+.mark-daily-03-save-mobile-1{left:35.01602564%;top:47.55998223%;width:11.28205128%;height:4.73933649%}
+.mark-daily-04-search-desktop-0{left:16.95312500%;top:29.94297986%;width:66.09375000%;height:5.21327014%}
+.mark-daily-04-search-desktop-1{left:16.95312500%;top:66.53584123%;width:15.91430664%;height:5.21327014%}
+.mark-daily-04-search-mobile-0{left:10.30448718%;top:31.40550948%;width:79.39102564%;height:5.21327014%}
+.mark-daily-04-search-mobile-1{left:10.30448718%;top:80.71682464%;width:38.36137821%;height:6.03154621%}
+.mark-daily-04-facets-desktop-0{left:16.95312500%;top:46.56398104%;width:66.09375000%;height:5.96860190%}
+.mark-daily-04-facets-desktop-1{left:33.67919922%;top:56.26481043%;width:15.91430664%;height:5.21327014%}
+.mark-daily-04-facets-mobile-0{left:10.30448718%;top:46.94720083%;width:79.39102564%;height:5.96860190%}
+.mark-daily-04-facets-mobile-1{left:51.33012821%;top:56.64617891%;width:38.36538462%;height:6.03154621%}

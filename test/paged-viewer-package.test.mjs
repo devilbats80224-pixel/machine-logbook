@@ -13,14 +13,16 @@ test('normal shared package mounts the bounded viewer and preserves filters with
   const build=args=>execFileSync(process.execPath,['build-shared.mjs',...args],{cwd:dir});
   build([]);
   const stage=join(dir,'dist/shared');
- // The independent guide's historical screenshots retain their exact receipt.
+ // The independent guide ships only current screenshots; old receipts remain in history.
  // The normal packaged runtime must instead match the current source.
  for(const n of ['app.mjs','style.css','paged-viewer.mjs','summary-contract.mjs','summary-view.mjs'])assert.deepEqual(await readFile(join(stage,n)),await readFile(new URL('../web/'+n,import.meta.url)),'current packaged source '+n);
  const html=await readFile(join(stage,'index.html'),'utf8');
  assert.match(html,/logbook-mode" content="shared"/);assert.match(html,/id="mode">尚未登入/);assert.doesNotMatch(html,/DEMO-OR-042/);
   assert.deepEqual((await readdir(stage)).sort(),['app.mjs','bound-editor.mjs','bounded-record-lifecycle.mjs','core.mjs','icon-180.png','icon-192.png','icon-512.png','index.html','manifest.webmanifest','paged-viewer.mjs','sop','style.css','summary-contract.mjs','summary-ui.mjs','summary-view.mjs']);
   assert.deepEqual((await readdir(join(stage,'sop'))).sort(),['images','index.html','style.css']);
-  for(const name of ["index.html", "style.css", ...["01-new","02-action","03-save","04-search","04-facets","05-row-actions","05-save-edit","06-delete","06-restore","07-viewer-role"].flatMap(x=>["desktop","mobile"].map(m=>"images/"+x+"-"+m+".png"))]){
+  const screenshots=["daily-01-start","daily-02-action","daily-03-save","daily-04-search","daily-04-facets","05-row-actions","05-save-edit","06-delete","06-restore","07-viewer-role"].flatMap(x=>["desktop","mobile"].map(m=>x+"-"+m+".png"));
+  assert.deepEqual((await readdir(join(stage,"sop/images"))).sort(),[...screenshots].sort());
+  for(const name of ["index.html", "style.css", ...screenshots.map(n=>"images/"+n)]){
    assert.deepEqual(await readFile(join(stage,'sop',name)),await readFile(new URL('../illustrated-sop/'+name,import.meta.url)));
   }
   assert.doesNotMatch(await readFile(join(stage,'index.html'),'utf8'),/logbook-viewer-presentation/u);

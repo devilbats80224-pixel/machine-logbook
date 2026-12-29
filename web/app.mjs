@@ -34,6 +34,7 @@ filters.machine=toolField;
 toolField.addEventListener('input',render);
 for(const [key,[label,items]] of Object.entries(facets)){
   const field=selection(key,label,shared&&key==='chamber'?[]:items,true); filters[key]=field.select;
+  field.select.setAttribute('aria-label',label);
   field.select.addEventListener('change',render); get('filters').append(field.wrapper);
   if(key!=='status'){
     const entry=selection(key,label,items);
@@ -93,7 +94,7 @@ function finishEditing(r=null){
  if(!r)pagedEdit=null;
  get('entry-title').textContent=editingNow?'編輯紀錄':'記一筆';
  get('save-entry').textContent=editingNow?'儲存更正':'儲存紀錄';
- get('cancel-edit').hidden=!editingNow;
+ get('cancel-edit').textContent=editingNow?'取消編輯':'取消';
  if(r){
    if(![...chamberEntry.options].some(option=>option.value===r.chamber))
      chamberEntry.add(new Option(r.chamber,r.chamber),chamberEntry.options.length-1);
@@ -240,7 +241,6 @@ function render(){
  if(pagedViewer){
    get('archived').textContent=showArchived?'回到一般紀錄':'已刪除';
    get('archived').setAttribute('aria-pressed',String(showArchived));
-   get('pending').setAttribute('aria-pressed',String(filters.status.value==='待驗證'));
    const {dateFrom,dateTo}=dateFilter();
    get('date-hint').hidden=!(dateFrom&&dateTo&&dateFrom>dateTo);
    return pagedViewer.refreshFilters();
@@ -260,7 +260,7 @@ function render(){
  get('archived').setAttribute('aria-pressed',String(showArchived));
  const invalid=f.dateFrom&&f.dateTo&&f.dateFrom>f.dateTo;
  get('date-hint').hidden=!invalid;
- const out=invalid?[]:search(rows,f);get('pending').setAttribute('aria-pressed',String(f.status==='待驗證'));
+ const out=invalid?[]:search(rows,f);
  get('count').textContent='找到 '+out.length+' 筆';get('list').replaceChildren();
  if(!out.length){get('list').append(el('p','找不到符合的紀錄。試著拿掉一個篩選條件。'));return;}
  const grouped=new Map(), dayFiltered=!!(f.dateFrom||f.dateTo||f.q);
@@ -354,7 +354,6 @@ function eventCard(r){
 }
 get('keywords').addEventListener('input',render);
 for(const id of ['date-mode','date-single','date-from','date-to'])get(id).addEventListener('change',render);
-get('pending').onclick=()=>{filters.status.value=filters.status.value==='待驗證'?'':'待驗證';render();};
 get('archived').onclick=()=>{showArchived=!showArchived;render();};
 get('clear').onclick=()=>{Object.values(filters).forEach(field=>field.value='');get('keywords').value='';get('date-mode').value='single';for(const id of ['date-single','date-from','date-to'])get(id).value='';model='';showArchived=false;groupState.clear();void pagedViewer?.clearFacetFilters();render();};
 const recordPath=(row,kind)=>'/api/records/'+encodeURIComponent(row.id)+'/'+kind;
