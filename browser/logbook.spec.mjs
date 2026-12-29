@@ -101,3 +101,25 @@ test('date-only and range filters, model/month folds and sticky entry on narrow 
  expect(bounds.x+bounds.width).toBeLessThanOrEqual(area.x+area.width);
  expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBeLessThanOrEqual(320);
 });
+
+test('daily lookup starts immediately with one sticky add and one status filter',async({page})=>{
+ for(const width of [390,1280]){
+  await page.setViewportSize({width,height:844});
+  await page.goto(pathToFileURL(resolve('dist/index.html')).href);
+  await expect(page.locator('[data-start]')).toHaveCount(1);
+  await expect(page.locator('.hero')).toHaveCount(0);
+  await expect(page.getByRole('searchbox')).toBeInViewport();
+  await expect(page.getByRole('button',{name:'只看待驗證'})).toHaveCount(0);
+  const status=page.locator('#filters').getByLabel('狀態',{exact:true});
+  await status.selectOption('待驗證');
+  await expect(status).toHaveValue('待驗證');
+  await page.getByRole('button',{name:'清除篩選'}).click();
+  await expect(status).toHaveValue('');
+  await page.getByRole('link',{name:'記一筆',exact:true}).click();
+  await expect(page.locator('#entry')).toBeVisible();
+  await page.getByRole('button',{name:'取消',exact:true}).click();
+  await expect(page.locator('#entry')).toBeHidden();
+  await expect(page.getByRole('searchbox')).toBeVisible();
+  expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
+ }
+});
