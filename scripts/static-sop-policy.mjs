@@ -3,7 +3,7 @@ export const SOP_CSP="default-src 'none'; img-src 'self'; style-src 'self'; scri
 const META='<meta http-equiv="Content-Security-Policy" content="'+SOP_CSP+'">';
 const START='<!doctype html><html lang="zh-Hant"><head><meta charset="utf-8">'+META;
 const VOID=new Set(['meta','link','br','img','input']);
-const attrs=Object.freeze({html:['lang'],head:[],body:[],main:['class','data-guide-state'],header:['class'],section:['class','id','data-guide-section'],div:['class'],span:['class'],p:['class'],h1:[],h2:[],title:[],br:[],ol:[],ul:[],li:[],figure:['class'],figcaption:[],img:['alt','src'],input:['class','id','type'],label:['class','for'],a:['href'],link:['rel','href'],meta:['charset','http-equiv','content','name']});
+const attrs=Object.freeze({html:['lang'],head:[],body:[],main:['class','data-guide-state'],header:['class'],section:['class','id','data-guide-section'],div:['class'],span:['class'],p:['class'],h1:[],h2:[],title:[],br:[],ol:[],ul:['class'],li:[],figure:['class'],figcaption:[],img:['alt','src'],input:['class','id','type'],label:['class','for'],a:['href','class'],link:['rel','href'],meta:['charset','http-equiv','content','name']});
 const simple=/^[A-Za-z0-9_-]+(?: [A-Za-z0-9_-]+)*$/u;
 const IMG=/^images\/[a-z0-9]+(?:-[a-z0-9]+)*\.png$/u;
 export function assertStaticSop(html,css,official){
@@ -13,7 +13,8 @@ export function assertStaticSop(html,css,official){
  const checkedCss=css.replace(/\/\*[^]*?\*\//gu,'');
  if(/[\\]/u.test(checkedCss)||/\b(?:url|image-set|expression|paint|behavior|-moz-binding)\s*[:(]/iu.test(checkedCss)||/@(?!media\b|page\b)/iu.test(checkedCss)||/\/\*/u.test(checkedCss))throw Error('SOP inert policy: external or executable CSS');
  const safeFunctions=new Set(['media','linear-gradient','minmax','rgba','var','calc','min','max','clamp','rgb','hsl','hsla','repeat','radial-gradient','conic-gradient']);
- if([...checkedCss.matchAll(/([a-z_-][a-z0-9_-]*)\s*\(/giu)].some(m=>!safeFunctions.has(m[1].toLowerCase())))throw Error('SOP inert policy: unsupported CSS function');
+ const safeSelectors=checkedCss.replace(/:has\(#guide-(desktop|mobile):target,#guide-\1 :target\)/gu,'');
+ if([...safeSelectors.matchAll(/([a-z_-][a-z0-9_-]*)\s*\(/giu)].some(m=>!safeFunctions.has(m[1].toLowerCase())))throw Error('SOP inert policy: unsupported CSS function');
  const stack=[];let end='<!doctype html>'.length,metas=[],styles=0,main=0;const ids=new Set(),links=[],labels=[];
  for(const match of html.matchAll(/<\/?[a-z][a-z0-9]*(?: [a-z][a-z0-9-]*="[^"<>]*")*>/gu)){
   if(match.index<end)continue;if(html.slice(end,match.index).includes('<'))throw Error('SOP inert policy: malformed HTML');end=match.index+match[0].length;
@@ -29,7 +30,7 @@ export function assertStaticSop(html,css,official){
   if(name==='img'&&(mapped.size!==2||!mapped.has('alt')||!IMG.test(mapped.get('src')??'')))throw Error('SOP inert policy: image path');
   if(name==='input'&&(mapped.size!==3||mapped.get('type')!=='checkbox'||!mapped.has('id')))throw Error('SOP inert policy: non-inert input');
   if(name==='label'){if(!mapped.has('for'))throw Error('SOP inert policy: label');labels.push(mapped.get('for'));}
-  if(name==='a'){const href=mapped.get('href');if(mapped.size!==1||!(href===official||/^#[A-Za-z0-9_-]+$/u.test(href??'')))throw Error('SOP inert policy: unapproved link');links.push(href);}
+  if(name==='a'){const href=mapped.get('href');const mode=mapped.get('class'),modeLink=mapped.size===2&&((mode==='desktop-mode-link'&&href==='#guide-desktop')||(mode==='mobile-mode-link'&&href==='#guide-mobile'));if(!modeLink&&(mapped.size!==1||!(href===official||/^#[A-Za-z0-9_-]+$/u.test(href??''))))throw Error('SOP inert policy: unapproved link');links.push(href);}
   if(!VOID.has(name))stack.push(name);
  }
  if(stack.length||html.slice(end).trim()||styles!==1||main!==1||JSON.stringify(metas)!==JSON.stringify(['<meta charset="utf-8">',META,'<meta name="viewport" content="width=device-width,initial-scale=1">'])||
