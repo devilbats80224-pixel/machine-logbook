@@ -38,3 +38,23 @@ test('current actual isolated screenshots and red geometry are independently pin
  const altered=new Map(files),css=altered.get('style.css').toString();altered.set('style.css',Buffer.from(css.replace(/(\.mark-daily-04-facets-desktop-0\{left:)[^;]*/, '$1'+'0%')));
  assert.throws(()=>verifyGuideContents(altered,r),/current mark geometry mismatch/);
 });
+
+// Every authentic captured picture must carry its own red numbered action,
+// not just a separate paragraph or an annotation-free gallery.
+test('every real operation screenshot has on-image ordered action labels and adjacent instructions',async()=>{
+ const html=readFileSync(new URL('../illustrated-sop/index.html',import.meta.url),'utf8');
+ const figures=[...html.matchAll(/<figure[^>]*>[\s\S]*?<\/figure>/g)].map(m=>m[0]);
+ assert.equal(figures.length,22);
+ let total=0;
+ for(const figure of figures){
+  const image=figure.match(/<img[^>]+src="images\/([^"]+)"/);
+  assert.ok(image);
+  const labels=[...figure.matchAll(/<span class="sop-step-label [^"]+">([^<]+)<\/span>/g)];
+  assert.ok(labels.length>=1,image[1]+' missing on-image action');
+  for(const label of labels){assert.match(label[1],/^\d+-\d+(?:\.\d+)? .+/);assert.match(label[1],/[㐀-鿿]/);}
+  const inside=figure.lastIndexOf('class="sop-step-label'),after=figure.indexOf('class="sop-picture-instruction"');
+  assert.ok(inside>figure.indexOf('<img')&&after>inside&&after<figure.indexOf('</figure>'),image[1]+' missing adjacent instruction');
+  total+=labels.length;
+ }
+ assert.equal(total,36);
+});
