@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
-import {execFileSync} from 'node:child_process';
-import {startNativeSafariSession} from './native-safari-session-recovery.mjs';
+import {execFile} from 'node:child_process';
+import {startNativeSafariSession,recoverNativeSafariProcess} from './native-safari-session-recovery.mjs';
 import {extractMachinePortalCard} from './machine-portal-card.mjs';
 import {verifyNativeInitialPageReady} from './native-initial-page-ready.mjs';
 import {createServer} from 'node:https';
@@ -160,12 +160,21 @@ try{
    unhandledPromptBehavior:'ignore'
   }}}),
   status:()=>webdriver('GET','/status'),
+  onRecovery:error=>console.log('Native Safari fixture: first confirmed startup failure; '+sanitize(error.message)),
   relaunch:async()=>{
    // Only the pinned disposable hosted simulator already validated above.
    // Do not recover a test/session after a successful session creation.
    assert.equal(session,undefined);
-   execFileSync('xcrun',['simctl','launch','--terminate-running-process',udid,'com.apple.mobilesafari'],{timeout:15000,stdio:'ignore'});
-   await delay(1500);
+   const run=(args,timeout)=>new Promise((resolve,reject)=>{
+    const start=performance.now();
+    execFile('xcrun',args,{timeout,maxBuffer:16384},(error,stdout,stderr)=>{
+     if(!error)return resolve();
+     // A local timer expiry is distinguishable from an arbitrary command failure.
+     if(error.killed&&performance.now()-start>=timeout-100)error.code='ETIMEDOUT';
+     error.stderr=stderr;reject(error);
+    });
+   });
+   await recoverNativeSafariProcess({udid,run,delay,log:message=>console.log(sanitize(message))});
    console.log('Native Safari fixture: recovered exact simulator startup once; every original lifecycle assertion remains required.');
   }
  });

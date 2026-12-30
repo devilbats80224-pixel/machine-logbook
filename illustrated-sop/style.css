@@ -79,3 +79,108 @@ figure.desktop .focus{position:relative;overflow:hidden;aspect-ratio:var(--ratio
 .mark-06-purge-desktop-1{left:23.75000000%;top:48.06547619%;width:6.25000000%;height:3.76116071%}
 .mark-06-purge-mobile-0{left:15.58493590%;top:47.21856175%;width:12.30769231%;height:5.20990211%}
 .mark-06-purge-mobile-1{left:29.94391026%;top:47.21856175%;width:20.51282051%;height:5.20990211%}
+
+/* Numbered, actionable callouts remain over the exact immutable real operation image. */
+.sop-step-label{position:absolute;z-index:3;display:block;padding:3px 6px;border:1px solid #b60000;border-radius:4px;background:white;color:#a90000;font-family:inherit;font-weight:700;font-size:14px;line-height:1.15;white-space:nowrap;pointer-events:none}.desktop .sop-step-label{font-size:15px}.sop-picture-instruction{margin:0;padding:9px 12px;line-height:1.5;font-size:15px;color:#182c27;background:#f7faf8;border-top:1px solid #d1ddd7}.operation-pair{grid-template-columns:minmax(0,1fr);gap:18px}.operation-pair .desktop{max-width:1120px}.operation-pair .mobile{max-width:393px;justify-self:center}.operation-pair figure{break-inside:avoid;margin-left:auto;margin-right:auto}
+@media(max-width:900px){.desktop .sop-step-label{font-size:9px;padding:2px 3px}.operation-pair .mobile{order:-1}.operation-pair .desktop{order:1}}
+@media(max-width:900px){.context-zoom:checked~.operation-context .sop-step-label{font-size:15px;padding:3px 6px}}
+@media print{.sop-step-label{font-size:9pt;padding:2px 4px}.desktop .sop-step-label{font-size:9pt}.sop-picture-instruction{font-size:10pt}.operation-pair{display:block}.operation-pair figure{break-inside:avoid}}
+.sop-label-daily-01-start-desktop-1{left:74.09667969%;top:7.80523584%;max-width:25.61760603%}
+.sop-label-daily-01-start-mobile-1{left:58.06891026%;top:7.70142180%;max-width:41.16185897%}
+.sop-label-daily-02-action-desktop-1{left:17.84301758%;top:43.11761242%;max-width:81.87126814%}
+.sop-label-daily-02-action-desktop-2{left:17.84301758%;top:64.02623209%;max-width:81.87126814%}
+.sop-label-daily-02-action-mobile-1{left:13.22516026%;top:44.13136848%;max-width:86.00560897%}
+.sop-label-daily-02-action-mobile-2{left:13.22516026%;top:65.03813685%;max-width:86.00560897%}
+.sop-label-daily-03-save-desktop-1{left:16.95312500%;top:42.76956739%;max-width:82.76116071%}
+.sop-label-daily-03-save-desktop-2{left:24.48242188%;top:52.96592897%;max-width:75.23186384%}
+.sop-label-daily-03-save-mobile-1{left:10.30448718%;top:43.54450533%;max-width:88.92628205%}
+.sop-label-daily-03-save-mobile-2{left:35.01602564%;top:52.77325237%;max-width:64.21474359%}
+.sop-label-daily-04-search-desktop-1{left:16.95312500%;top:25.46543529%;max-width:82.76116071%}
+.sop-label-daily-04-search-desktop-2{left:16.95312500%;top:62.05829666%;max-width:82.76116071%}
+.sop-label-daily-04-search-mobile-1{left:10.30448718%;top:27.85100711%;max-width:88.92628205%}
+.sop-label-daily-04-search-mobile-2{left:10.30448718%;top:77.16232227%;max-width:88.92628205%}
+.sop-label-daily-04-facets-desktop-1{left:16.95312500%;top:42.08643647%;max-width:82.76116071%}
+.sop-label-daily-04-facets-desktop-2{left:33.67919922%;top:62.05582826%;max-width:66.03508650%}
+.sop-label-daily-04-facets-mobile-1{left:10.30448718%;top:43.39269846%;max-width:88.92628205%}
+.sop-label-daily-04-facets-mobile-2{left:44.53846154%;top:53.09167654%;max-width:54.69230769%}
+.sop-label-05-row-actions-desktop-1{left:26.01562500%;top:78.34711593%;max-width:73.69866071%}
+.sop-label-05-row-actions-desktop-2{left:30.07812500%;top:88.18838577%;max-width:69.63616071%}
+.sop-label-05-row-actions-mobile-1{left:40.04807692%;top:74.99259479%;max-width:59.18269231%}
+.sop-label-05-row-actions-mobile-2{left:53.38141026%;top:83.76036730%;max-width:45.84935897%}
+.sop-label-05-save-edit-desktop-1{left:16.95312500%;top:42.75745819%;max-width:82.76116071%}
+.sop-label-05-save-edit-mobile-1{left:10.30448718%;top:43.62040877%;max-width:88.92628205%}
+.sop-label-06-delete-desktop-1{left:19.37500000%;top:58.35579649%;max-width:80.33928571%}
+.sop-label-06-delete-mobile-1{left:15.58493590%;top:44.35352488%;max-width:83.64583333%}
+.sop-label-06-restore-desktop-1{left:19.37500000%;top:52.40341553%;max-width:80.33928571%}
+.sop-label-06-restore-desktop-2{left:16.95312500%;top:30.94322208%;max-width:82.76116071%}
+.sop-label-06-restore-mobile-1{left:15.58493590%;top:44.35352488%;max-width:83.64583333%}
+.sop-label-06-restore-mobile-2{left:10.30448718%;top:28.61004147%;max-width:88.92628205%}
+.sop-label-06-purge-desktop-1{left:19.37500000%;top:52.40713577%;max-width:80.33928571%}
+.sop-label-06-purge-desktop-2{left:23.75000000%;top:43.56660998%;max-width:75.96428571%}
+.sop-label-06-purge-mobile-1{left:15.58493590%;top:42.70048946%;max-width:83.64583333%}
+.sop-label-06-purge-mobile-2{left:29.94391026%;top:53.03087349%;max-width:69.28685897%}
+.sop-label-07-viewer-role-desktop-1{left:16.95312500%;top:51.89560303%;max-width:82.76116071%}
+.sop-label-07-viewer-role-mobile-1{left:10.30448718%;top:51.83279028%;max-width:88.92628205%}
+
+/* Use image-relative callout typography: this preserves the exact source
+   placement at native, reduced, zoomed, and print widths. */
+.guide-image,.operation-context{container-type:inline-size}
+.sop-step-label,.desktop .sop-step-label{font-size:1.36cqw;line-height:1.15;padding:0.27cqw 0.50cqw;border-width:0.10cqw;border-radius:0.35cqw}
+.mobile .sop-step-label{font-size:3.40cqw;line-height:1.15;padding:0.55cqw 1.05cqw;border-width:0.26cqw;border-radius:0.65cqw}
+@media(max-width:900px){.context-zoom:checked~.operation-context .sop-step-label{font-size:1.36cqw;padding:0.27cqw 0.50cqw}}
+
+.mark-new-fields-desktop-0{left:16.95312500%;top:37.14640107%;width:15.91430664%;height:5.21327014%}
+.sop-label-new-fields-desktop-1{left:16.95312500%;top:33.59189870%;max-width:82.89062500%}
+.mark-new-fields-desktop-1{left:33.67919922%;top:37.14640107%;width:15.91430664%;height:5.21327014%}
+.sop-label-new-fields-desktop-2{left:33.67919922%;top:33.59189870%;max-width:66.16455078%}
+.mark-new-fields-mobile-0{left:10.30448718%;top:41.64136552%;width:38.36137821%;height:5.21327014%}
+.sop-label-new-fields-mobile-1{left:10.30448718%;top:38.32382998%;max-width:89.18269231%}
+.mark-new-fields-mobile-1{left:51.33012821%;top:41.64136552%;width:38.36538462%;height:5.21327014%}
+.sop-label-new-fields-mobile-2{left:51.33012821%;top:38.32382998%;max-width:48.15705128%}
+.mark-new-chamber-desktop-0{left:50.40527344%;top:37.14640107%;width:15.91430664%;height:5.21327014%}
+.sop-label-new-chamber-desktop-1{left:50.40527344%;top:33.59189870%;max-width:49.43847656%}
+.mark-new-chamber-desktop-1{left:33.67919922%;top:49.12248223%;width:15.91430664%;height:5.21327014%}
+.sop-label-new-chamber-desktop-2{left:33.67919922%;top:45.56797986%;max-width:66.16455078%}
+.mark-new-chamber-mobile-0{left:10.30448718%;top:46.86204088%;width:38.36137821%;height:6.03154621%}
+.sop-label-new-chamber-mobile-1{left:10.30448718%;top:43.54450533%;max-width:89.18269231%}
+.mark-new-chamber-mobile-1{left:51.33012821%;top:59.65454680%;width:38.36538462%;height:5.21327014%}
+.sop-label-new-chamber-mobile-2{left:51.33012821%;top:56.33701126%;max-width:48.15705128%}
+.mark-saved-result-desktop-0{left:37.89062500%;top:91.36552133%;width:8.43750000%;height:4.73933649%}
+.sop-label-saved-result-desktop-1{left:37.89062500%;top:87.81101896%;max-width:61.95312500%}
+.mark-saved-result-mobile-0{left:10.30448718%;top:73.80405806%;width:27.69230769%;height:4.73933649%}
+.sop-label-saved-result-mobile-1{left:10.30448718%;top:70.48652251%;max-width:89.18269231%}
+.mark-handoff-form-desktop-0{left:19.06250000%;top:47.42298578%;width:61.87500000%;height:5.21327014%}
+.sop-label-handoff-form-desktop-1{left:19.06250000%;top:43.86848341%;max-width:80.78125000%}
+.mark-handoff-form-desktop-1{left:19.06250000%;top:56.36848341%;width:61.87500000%;height:5.21327014%}
+.sop-label-handoff-form-desktop-2{left:19.06250000%;top:61.93720379%;max-width:80.78125000%}
+.mark-handoff-form-mobile-0{left:14.55929487%;top:46.96941647%;width:70.88141026%;height:6.03154621%}
+.sop-label-handoff-form-mobile-1{left:14.55929487%;top:43.65188092%;max-width:84.92788462%}
+.mark-handoff-form-mobile-1{left:14.55929487%;top:56.73133886%;width:70.88141026%;height:5.21327014%}
+.sop-label-handoff-form-mobile-2{left:14.55929487%;top:53.41380332%;max-width:84.92788462%}
+.mark-handoff-save-desktop-0{left:19.37500000%;top:48.07464455%;width:6.25000000%;height:3.74333531%}
+.sop-label-handoff-save-desktop-1{left:19.37500000%;top:44.52014218%;max-width:80.46875000%}
+.mark-handoff-save-mobile-0{left:15.58493590%;top:47.84508294%;width:20.51282051%;height:4.09878555%}
+.sop-label-handoff-save-mobile-1{left:15.58493590%;top:44.52754739%;max-width:83.90224359%}
+.mark-invite-form-desktop-0{left:16.95312500%;top:47.41928318%;width:66.09375000%;height:5.21327014%}
+.sop-label-invite-form-desktop-1{left:16.95312500%;top:43.86478081%;max-width:82.89062500%}
+.mark-invite-form-desktop-1{left:16.95312500%;top:57.02754739%;width:66.09375000%;height:5.21327014%}
+.sop-label-invite-form-desktop-2{left:16.95312500%;top:53.47304502%;max-width:82.89062500%}
+.mark-invite-form-desktop-2{left:16.95312500%;top:66.63581161%;width:66.09375000%;height:5.21327014%}
+.sop-label-invite-form-desktop-3{left:16.95312500%;top:63.08130924%;max-width:82.89062500%}
+.mark-invite-form-mobile-0{left:10.30448718%;top:47.34337974%;width:79.39102564%;height:5.21327014%}
+.sop-label-invite-form-mobile-1{left:10.30448718%;top:44.02584419%;max-width:89.18269231%}
+.mark-invite-form-mobile-1{left:10.30448718%;top:56.94979265%;width:79.39102564%;height:6.03154621%}
+.sop-label-invite-form-mobile-2{left:10.30448718%;top:53.63225711%;max-width:89.18269231%}
+.mark-invite-form-mobile-2{left:10.30448718%;top:67.37448164%;width:79.39102564%;height:6.03154621%}
+.sop-label-invite-form-mobile-3{left:10.30448718%;top:64.05694609%;max-width:89.18269231%}
+.mark-invite-create-desktop-0{left:16.95312500%;top:70.14218009%;width:10.02929688%;height:5.54280213%}
+.sop-label-invite-create-desktop-1{left:16.95312500%;top:66.58767773%;max-width:82.89062500%}
+.mark-invite-create-mobile-0{left:10.30448718%;top:65.41950533%;width:32.91666667%;height:5.54280213%}
+.sop-label-invite-create-mobile-1{left:10.30448718%;top:62.10196979%;max-width:89.18269231%}
+.mark-invite-result-desktop-0{left:34.11010742%;top:72.84138033%;width:3.43750000%;height:4.73933649%}
+.sop-label-invite-result-desktop-1{left:34.11010742%;top:69.28687796%;max-width:65.73364258%}
+.mark-invite-result-mobile-0{left:66.61057692%;top:68.11870557%;width:11.28205128%;height:4.73933649%}
+.sop-label-invite-result-mobile-1{left:64.65641026%;top:64.80117002%;max-width:34.83076923%}
+
+.guide-image{container-type:inline-size}
+.desktop [class*="sop-label-new-fields-desktop-"],.desktop [class*="sop-label-new-chamber-desktop-"],.desktop [class*="sop-label-saved-result-desktop-"],.desktop [class*="sop-label-handoff-form-desktop-"],.desktop [class*="sop-label-handoff-save-desktop-"],.desktop [class*="sop-label-invite-form-desktop-"],.desktop [class*="sop-label-invite-create-desktop-"],.desktop [class*="sop-label-invite-result-desktop-"]{font-size:1.2cqw;padding:.05cqw .25cqw;line-height:1.0;border-width:.04cqw;border-radius:.25cqw}

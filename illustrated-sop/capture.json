@@ -1064,5 +1064,360 @@
     "runId": 52485033158,
     "artifactId": 18129088779,
     "sha256": "a74677e4cab0099438971d5f2d8eae8c83e095926e3fc556d3f63b550b3cc331"
+  },
+  "popupOperations": {
+    "schema": "logbook-numbered-popup-guide-v1",
+    "source": {
+      "index.html": "ef658a92c85e4e5d98ee77bfe23a93b55f7dbdec120a6ad516a936b725be4827",
+      "app.mjs": "995557ba289388e88d7c6b36249090401b240073d9768ab5c78ccc9191383e4a",
+      "style.css": "c2e5c6c94dc0f95d856b8af0cc62b872f62edba380f2a1bedd37044484a1a303"
+    },
+    "commit": "2ce7f4711435bd9523bee40eab99546d1159434a",
+    "syntheticOnly": true,
+    "productionWrites": false,
+    "outwardRequests": 0,
+    "physicalPhone": false,
+    "credentialExposed": false,
+    "actualCreateAndHandoff": true,
+    "actualInvitationLifecycle": true,
+    "captures": [
+      {
+        "name": "new-fields-desktop.png",
+        "sha256": "eaffd18189d38794355c4b7fbcc799afd833ecdf90a2a452094a2f270fb423c7",
+        "bytes": 70706,
+        "dimensions": [
+          1280,
+          844
+        ],
+        "controls": [
+          {
+            "x": 217,
+            "y": 313.515625,
+            "width": 203.703125,
+            "height": 44
+          },
+          {
+            "x": 431.09375,
+            "y": 313.515625,
+            "width": 203.703125,
+            "height": 44
+          }
+        ]
+      },
+      {
+        "name": "new-chamber-desktop.png",
+        "sha256": "c81134d65bba45c90dc6e1bad5b04ec6284bb4c8acc4cbb700647edab401e2b3",
+        "bytes": 77900,
+        "dimensions": [
+          1280,
+          844
+        ],
+        "controls": [
+          {
+            "x": 645.1875,
+            "y": 313.515625,
+            "width": 203.703125,
+            "height": 44
+          },
+          {
+            "x": 431.09375,
+            "y": 414.59375,
+            "width": 203.703125,
+            "height": 44
+          }
+        ]
+      },
+      {
+        "name": "saved-result-desktop.png",
+        "sha256": "bb9d37daad63d34aa05c0d8eb6d438fc2f4c251e0a71d076defc2f3bcd657cd6",
+        "bytes": 71164,
+        "dimensions": [
+          1280,
+          844
+        ],
+        "controls": [
+          {
+            "x": 485,
+            "y": 771.125,
+            "width": 108,
+            "height": 40
+          }
+        ]
+      },
+      {
+        "name": "handoff-form-desktop.png",
+        "sha256": "f81ac83f9bae5a855efbdf3fee9a2f7a17defa5541d3f7be6356ad1c58f40339",
+        "bytes": 66708,
+        "dimensions": [
+          1280,
+          844
+        ],
+        "controls": [
+          {
+            "x": 244,
+            "y": 400.25,
+            "width": 792,
+            "height": 44
+          },
+          {
+            "x": 244,
+            "y": 475.75,
+            "width": 792,
+            "height": 44
+          }
+        ]
+      },
+      {
+        "name": "handoff-save-desktop.png",
+        "sha256": "a00eeec0b52e3df6bdc6bf87d110a32b4b098bd9236029ad8a53fbddf933a0a2",
+        "bytes": 66928,
+        "dimensions": [
+          1280,
+          844
+        ],
+        "controls": [
+          {
+            "x": 248,
+            "y": 405.75,
+            "width": 80,
+            "height": 31.59375
+          }
+        ]
+      },
+      {
+        "name": "invite-form-desktop.png",
+        "sha256": "2ab2bc499281c728aa5d6464b1b4edb85be0b123e8d66f755193d6cb03826cf2",
+        "bytes": 77852,
+        "dimensions": [
+          1280,
+          844
+        ],
+        "controls": [
+          {
+            "x": 217,
+            "y": 400.21875,
+            "width": 846,
+            "height": 44
+          },
+          {
+            "x": 217,
+            "y": 481.3125,
+            "width": 846,
+            "height": 44
+          },
+          {
+            "x": 217,
+            "y": 562.40625,
+            "width": 846,
+            "height": 44
+          }
+        ]
+      },
+      {
+        "name": "invite-create-desktop.png",
+        "sha256": "369793ac1c4dce9a70daa5f4f4b80c0c571ed58ed8efe4c60af1e7ef5367b78b",
+        "bytes": 77729,
+        "dimensions": [
+          1280,
+          844
+        ],
+        "controls": [
+          {
+            "x": 217,
+            "y": 592,
+            "width": 128.375,
+            "height": 46.78125
+          }
+        ]
+      },
+      {
+        "name": "invite-result-desktop.png",
+        "sha256": "4faaf47756489c1afeb9b8ceb455f94390be0d9241cf964554cfd6fe21883a30",
+        "bytes": 73956,
+        "dimensions": [
+          1280,
+          844
+        ],
+        "controls": [
+          {
+            "x": 436.609375,
+            "y": 614.78125,
+            "width": 44,
+            "height": 40
+          }
+        ]
+      },
+      {
+        "name": "new-fields-mobile.png",
+        "sha256": "5f78545fb6f8f9cb02791e9dfed9dc746288bf5e1950b2caf488385385e617c7",
+        "bytes": 63059,
+        "dimensions": [
+          390,
+          844
+        ],
+        "controls": [
+          {
+            "x": 40.1875,
+            "y": 351.453125,
+            "width": 149.609375,
+            "height": 44
+          },
+          {
+            "x": 200.1875,
+            "y": 351.453125,
+            "width": 149.625,
+            "height": 44
+          }
+        ]
+      },
+      {
+        "name": "new-chamber-mobile.png",
+        "sha256": "e6e241ad4216cef05861b8f0391f3f2cd78daeec9456744acc9cea66d79d6a92",
+        "bytes": 67588,
+        "dimensions": [
+          390,
+          844
+        ],
+        "controls": [
+          {
+            "x": 40.1875,
+            "y": 395.515625,
+            "width": 149.609375,
+            "height": 50.90625
+          },
+          {
+            "x": 200.1875,
+            "y": 503.484375,
+            "width": 149.625,
+            "height": 44
+          }
+        ]
+      },
+      {
+        "name": "saved-result-mobile.png",
+        "sha256": "516fb2f7bf3cc3f8ea56baf680b4bf6813cdba3781bad18255d2c91ef3dcc201",
+        "bytes": 63857,
+        "dimensions": [
+          390,
+          844
+        ],
+        "controls": [
+          {
+            "x": 40.1875,
+            "y": 622.90625,
+            "width": 108,
+            "height": 40
+          }
+        ]
+      },
+      {
+        "name": "handoff-form-mobile.png",
+        "sha256": "c69f73c9737884597261da2ad15ad2c3e14e65f7e45aade09108dc47afb3aabe",
+        "bytes": 66130,
+        "dimensions": [
+          390,
+          844
+        ],
+        "controls": [
+          {
+            "x": 56.78125,
+            "y": 396.421875,
+            "width": 276.4375,
+            "height": 50.90625
+          },
+          {
+            "x": 56.78125,
+            "y": 478.8125,
+            "width": 276.4375,
+            "height": 44
+          }
+        ]
+      },
+      {
+        "name": "handoff-save-mobile.png",
+        "sha256": "b3a969c810434238173422cbec0a1965e7b208976528e2d2137f5cc61bfc2743",
+        "bytes": 70236,
+        "dimensions": [
+          390,
+          844
+        ],
+        "controls": [
+          {
+            "x": 60.78125,
+            "y": 403.8125,
+            "width": 80,
+            "height": 34.59375
+          }
+        ]
+      },
+      {
+        "name": "invite-form-mobile.png",
+        "sha256": "c0900ca60a6e01c990f69686d45cea3fc21a432f7bc50dde93566a182e248c33",
+        "bytes": 81026,
+        "dimensions": [
+          390,
+          844
+        ],
+        "controls": [
+          {
+            "x": 40.1875,
+            "y": 399.578125,
+            "width": 309.625,
+            "height": 44
+          },
+          {
+            "x": 40.1875,
+            "y": 480.65625,
+            "width": 309.625,
+            "height": 50.90625
+          },
+          {
+            "x": 40.1875,
+            "y": 568.640625,
+            "width": 309.625,
+            "height": 50.90625
+          }
+        ]
+      },
+      {
+        "name": "invite-create-mobile.png",
+        "sha256": "12bba59a81732aa9cf007f3db1d22181551b2990ec9ae3a828056af30965c6fe",
+        "bytes": 78612,
+        "dimensions": [
+          390,
+          844
+        ],
+        "controls": [
+          {
+            "x": 40.1875,
+            "y": 552.140625,
+            "width": 128.375,
+            "height": 46.78125
+          }
+        ]
+      },
+      {
+        "name": "invite-result-mobile.png",
+        "sha256": "5a044820b1ce7fd164216118a34f78507a71cb5bfe69141b746e3d0f1ada815f",
+        "bytes": 77737,
+        "dimensions": [
+          390,
+          844
+        ],
+        "controls": [
+          {
+            "x": 259.78125,
+            "y": 574.921875,
+            "width": 44,
+            "height": 40
+          }
+        ]
+      }
+    ]
+  },
+  "popupArtifact": {
+    "runId": 52689718678,
+    "artifactId": 18215396636,
+    "sha256": "7de85aaab24d6d602eed061b2e9401790ec150c85f83d62d04c13778b4135b07"
   }
 }
