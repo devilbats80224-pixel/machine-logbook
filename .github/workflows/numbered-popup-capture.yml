@@ -1,0 +1,45 @@
+name: Exact real machine logbook popup guide capture
+on:
+  push:
+    branches: [qa/numbered-sop-popup-capture-20261230]
+    paths: ['browser/numbered-popup-capture.mjs','.github/workflows/numbered-popup-capture.yml']
+permissions:
+  contents: read
+jobs:
+  capture:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 9
+    env:
+      LOGBOOK_TEST_DATABASE_URL: postgres://logbook_ci:synthetic-ci-only@127.0.0.1:5432/logbook_ci
+    services:
+      postgres:
+        image: postgres:17.12-alpine
+        env:
+          POSTGRES_USER: logbook_ci
+          POSTGRES_PASSWORD: synthetic-ci-only
+          POSTGRES_DB: logbook_ci
+        ports: [5432:5432]
+        options: >-
+          --health-cmd "pg_isready -U logbook_ci -d logbook_ci"
+          --health-interval 5s --health-timeout 4s --health-retries 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: {node-version: '24'}
+      - run: npm ci && npm run build:shared
+      - run: npx playwright install --with-deps chromium webkit
+      - name: Actual current package popup sequence with isolated PG17
+        run: |
+          set -euo pipefail
+          umask 077
+          tmp=$(mktemp -d)
+          trap 'rm -rf -- "$tmp"' EXIT
+          openssl req -x509 -newkey rsa:2048 -nodes -days 1 -sha256 -subj '/CN=localhost' -addext 'subjectAltName=IP:127.0.0.1,DNS:localhost' -keyout "$tmp/key" -out "$tmp/cert" 2>/dev/null
+          SOP_CAPTURE_DIR="$RUNNER_TEMP/popup-guide" SOP_FIXTURE_TLS_KEY="$tmp/key" SOP_FIXTURE_TLS_CERT="$tmp/cert" node browser/numbered-popup-capture.mjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: logbook-numbered-popup-proof
+          path: ${{ runner.temp }}/popup-guide
+          if-no-files-found: warn
+          retention-days: 2
