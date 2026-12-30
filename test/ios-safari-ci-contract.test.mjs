@@ -30,7 +30,12 @@ test('CI requires native Simulator Safari and does not substitute desktop mobile
 test('native Safari failure reporting identifies session creation, navigation, and iPhone identity independently',()=>{
  const driver=readFileSync(new URL('./ios-safari-lifecycle.integration.mjs',import.meta.url),'utf8');
  assert.match(driver,/phase='create real Safari WebDriver session on the pinned iPhone simulator';\s*const started=await startNativeSafariSession\(\{\s*start:\(\)=>webdriver\('POST','\/session'/);
- assert.match(driver,/execFileSync\('xcrun',\['simctl','launch','--terminate-running-process',udid,'com\.apple\.mobilesafari'\]/);
+ assert.match(driver,/execFile\('xcrun',args,\{timeout,maxBuffer:16384\}/);
+ assert.match(driver,/await recoverNativeSafariProcess\(\{udid,run,delay,log:/);
+ const recovery=readFileSync(new URL('./native-safari-session-recovery.mjs',import.meta.url),'utf8');
+ assert.match(recovery,/\['terminate',udid,safari\],20000/);assert.match(recovery,/\['launch',udid,safari\],25000/);
+ assert.match(recovery,/\['shutdown',udid\],30000/);assert.match(recovery,/\['bootstatus',udid,'-b'\],120000/);
+ assert.doesNotMatch(recovery,/--terminate-running-process/);
  assert.match(driver,/phase='verify the same native initial Safari document is responsive';\s*await verifyNativeInitialPageReady/);
  assert.match(driver,/phase='navigate the real iPhone Safari session to the synthetic portal';\s*await go\(portal\)/);
  assert.match(driver,/initialPortal\.requests\.some\(q=>q\.nativeIphone&&q\.finished!==undefined&&q\.status===200\)/);
